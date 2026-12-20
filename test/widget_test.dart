@@ -40,7 +40,7 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authControllerProvider.overrideWithValue(controller)],
+        overrides: [authControllerProvider.overrideWith((ref) => controller)],
         child: const TMDealerApp(),
       ),
     );
