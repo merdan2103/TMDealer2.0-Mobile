@@ -83,7 +83,7 @@ class ApiClient {
     try {
       return await future.timeout(timeout);
     } on ApiError catch (error) {
-      return _normalizeTransportApiError(error, endpoint: _safeEndpoint(request.url));
+      throw _normalizeTransportApiError(error, endpoint: _safeEndpoint(request.url));
     } catch (error) {
       throw _transportError(error, endpoint: _safeEndpoint(request.url));
     }
