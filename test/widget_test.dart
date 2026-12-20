@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -59,6 +60,26 @@ class _LocaleHarness extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _QueuedWarehouseTransport {
+  _QueuedWarehouseTransport(this.responses);
+
+  final List<Future<http.Response>> responses;
+  int calls = 0;
+
+  Future<http.Response> call(http.Request request) {
+    calls += 1;
+    if (responses.isEmpty) return Future<http.Response>.error(StateError('unexpected warehouse request'));
+    return responses.removeAt(0);
+  }
+}
+
+Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
+  for (var attempt = 0; attempt < 20 && !condition(); attempt += 1) {
+    await tester.pump();
+  }
+  expect(condition(), isTrue);
 }
 
 void main() {
@@ -144,14 +165,12 @@ void main() {
   });
 
   testWidgets('warehouse retries a transient initial failure without showing an error', (tester) async {
-    var calls = 0;
+    final firstResponse = Completer<http.Response>();
+    final secondResponse = Completer<http.Response>();
+    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
-      transport: (request) async {
-        calls += 1;
-        if (calls == 1) throw const SocketException('temporary network failure');
-        return http.Response('[{"name":"Recovered stock","total":1,"available":1,"packed":0,"reserved":0}]', 200);
-      },
+      transport: transport.call,
     )..setToken('fake-access');
     final user = const CurrentUser(id: 10, phone: '+99365000010', role: 'manufacturer', organizations: [OrganizationSummary(id: 10, name: 'Factory', kind: 'manufacturer')]);
     final controller = _FakeAuthController(AuthState(status: AuthStatus.authenticated, user: user));
@@ -169,9 +188,13 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump();
+    expect(transport.calls, 1);
 
-    expect(calls, 2);
+    firstResponse.completeError(const SocketException('temporary network failure'));
+    await _pumpUntil(tester, () => transport.calls == 2);
+    secondResponse.complete(http.Response('[{"name":"Recovered stock","total":1,"available":1,"packed":0,"reserved":0}]', 200));
+    await _pumpUntil(tester, () => find.text('Recovered stock').evaluate().isNotEmpty);
+
     expect(find.byType(MobileErrorView), findsNothing);
     expect(find.text('Не удалось выполнить запрос'), findsNothing);
     expect(find.text('Recovered stock'), findsOneWidget);
@@ -179,14 +202,12 @@ void main() {
   });
 
   testWidgets('warehouse retries an unknown transport failure and shows data', (tester) async {
-    var calls = 0;
+    final firstResponse = Completer<http.Response>();
+    final secondResponse = Completer<http.Response>();
+    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
-      transport: (request) {
-        calls += 1;
-        if (calls == 1) return Future<http.Response>.error(StateError('transport adapter failed'));
-        return Future.value(http.Response('[{"name":"Recovered after transport failure"}]', 200));
-      },
+      transport: transport.call,
     )..setToken('fake-access');
     const user = CurrentUser(id: 12, phone: '+99365000012', role: 'manufacturer', organizations: [OrganizationSummary(id: 12, name: 'Factory', kind: 'manufacturer')]);
     final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
@@ -204,23 +225,25 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump();
+    expect(transport.calls, 1);
 
-    expect(calls, 2);
+    firstResponse.completeError(StateError('transport adapter failed'));
+    await _pumpUntil(tester, () => transport.calls == 2);
+    secondResponse.complete(http.Response('[{"name":"Recovered after transport failure"}]', 200));
+    await _pumpUntil(tester, () => find.text('Recovered after transport failure').evaluate().isNotEmpty);
+
     expect(find.byType(MobileErrorView), findsNothing);
     expect(find.text('Recovered after transport failure'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('warehouse keeps manual retry after a non-retryable initial error', (tester) async {
-    var calls = 0;
+    final firstResponse = Completer<http.Response>();
+    final secondResponse = Completer<http.Response>();
+    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
-      transport: (request) async {
-        calls += 1;
-        if (calls == 1) return http.Response('{"error":"forbidden"}', 403);
-        return http.Response('[]', 200);
-      },
+      transport: transport.call,
     )..setToken('fake-access');
     const user = CurrentUser(id: 11, phone: '+99365000011', role: 'manufacturer', organizations: [OrganizationSummary(id: 11, name: 'Factory', kind: 'manufacturer')]);
     final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
@@ -236,14 +259,15 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump();
+    expect(transport.calls, 1);
+    firstResponse.complete(http.Response('{"error":"forbidden"}', 403));
+    await _pumpUntil(tester, () => find.byType(MobileErrorView).evaluate().isNotEmpty);
 
-    expect(calls, 1);
     expect(find.byType(MobileErrorView), findsOneWidget);
     await tester.tap(find.byType(FilledButton));
-    await tester.pump();
-    await tester.pump();
-    expect(calls, 2);
+    await _pumpUntil(tester, () => transport.calls == 2);
+    secondResponse.complete(http.Response('[]', 200));
+    await _pumpUntil(tester, () => find.byType(MobileErrorView).evaluate().isEmpty);
     expect(find.byType(MobileErrorView), findsNothing);
     expect(tester.takeException(), isNull);
   });
