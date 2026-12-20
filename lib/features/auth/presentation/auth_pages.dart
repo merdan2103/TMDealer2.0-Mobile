@@ -7,6 +7,7 @@ import '../application/auth_controller.dart';
 import '../domain/auth_models.dart';
 import 'auth_text.dart';
 import '../../workspace/presentation/workspace_page.dart';
+import '../../workspace/presentation/workspace_pages.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key, required this.onLocaleChanged});
@@ -90,7 +91,22 @@ class _PhonePageState extends ConsumerState<PhonePage> {
             },
             child: Text(_busy ? AuthText.value(context, 'loading') : AuthText.value(context, 'sendCode')),
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PublicQrPage())),
+            child: Text(AuthText.value(context, 'publicQr')),
+          ),
         ]),
+      );
+}
+
+class PublicQrPage extends StatelessWidget {
+  const PublicQrPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(AuthText.value(context, 'scan'))),
+        body: const FullBuyerPage(),
       );
 }
 

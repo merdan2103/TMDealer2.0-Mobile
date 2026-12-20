@@ -112,4 +112,17 @@ void main() {
       expect(error.message, 'Network request failed');
     }
   });
+
+  test('notifies the auth controller once when a token is rejected', () async {
+    var callbacks = 0;
+    final client = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => http.Response('{"error":"expired"}', 401),
+    )..setToken('expired');
+    client.setUnauthorizedHandler(() async => callbacks++);
+
+    expect(client.get('/warehouse/'), throwsA(isA<ApiError>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(callbacks, 1);
+  });
 }

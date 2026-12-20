@@ -31,12 +31,13 @@ class OrganizationSummary {
 }
 
 class CurrentUser {
-  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.role, this.organizationRole, this.organizations = const []});
+  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.isSuperuser = false, this.role, this.organizationRole, this.organizations = const []});
   final int id;
   final String phone;
   final String? firstName;
   final String? lastName;
   final String? email;
+  final bool isSuperuser;
   final String? role;
   final String? organizationRole;
   final List<OrganizationSummary> organizations;
@@ -129,6 +130,7 @@ class CurrentUser {
       firstName: json['first_name'] as String?,
       lastName: json['last_name'] as String?,
       email: json['email'] as String?,
+      isSuperuser: json['is_superuser'] == true,
       role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? membershipPermissionRole ?? json['organization_type'] as String?,
       organizationRole: membershipRole,
       organizations: organizationObjects.map(OrganizationSummary.fromJson).toList(growable: false),

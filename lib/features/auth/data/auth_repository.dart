@@ -22,4 +22,14 @@ class AuthRepository {
     final rawUser = response['user'];
     return CurrentUser.fromJson(rawUser is Map<String, dynamic> ? rawUser : response);
   }
+
+  Future<CurrentUser> updateProfile({required String firstName, required String lastName, String? email}) async {
+    final response = await _api.patch('/auth/profile/', {
+      'first_name': firstName,
+      'last_name': lastName,
+      if (email != null) 'email': email,
+    });
+    final rawUser = response['user'];
+    return CurrentUser.fromJson(rawUser is Map<String, dynamic> ? rawUser : response);
+  }
 }

@@ -17,6 +17,7 @@ import '../../transfers/data/transfer_repository.dart';
 import '../../warehouse/data/warehouse_repository.dart';
 import '../domain/workspace_models.dart';
 import 'workspace_pages.dart';
+import 'admin_page.dart';
 
 List<Map<String, dynamic>> rowsFrom(Object? response) {
   if (response is List) return response.whereType<Map<String, dynamic>>().toList(growable: false);
@@ -44,6 +45,7 @@ class OperationPage extends StatelessWidget {
         WorkspaceSection.sales => const FullSalesPage(),
         WorkspaceSection.history => const FullHistoryPage(),
         WorkspaceSection.scan => const FullBuyerPage(),
+        WorkspaceSection.admin => const AdminPage(),
         _ => const SizedBox.shrink(),
       };
 }

@@ -32,6 +32,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
   final controller = AuthController(ref.watch(authRepositoryProvider), ref.watch(tokenStoreProvider), ref.watch(apiClientProvider));
+  ref.read(apiClientProvider).setUnauthorizedHandler(controller.handleUnauthorized);
   controller.restoreSession();
   return controller;
 });
@@ -86,6 +87,22 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> logout() async {
     await _clearSession();
     state = const AuthState(status: AuthStatus.signedOut);
+  }
+
+  Future<void> handleUnauthorized() async {
+    if (state.status == AuthStatus.signedOut) return;
+    await _clearSession();
+    state = const AuthState(status: AuthStatus.signedOut);
+  }
+
+  Future<void> updateProfile({required String firstName, required String lastName, String? email}) async {
+    try {
+      final user = await _repository.updateProfile(firstName: firstName, lastName: lastName, email: email);
+      state = state.copyWith(user: user, clearError: true);
+    } catch (error) {
+      state = state.copyWith(error: error);
+      rethrow;
+    }
   }
 
   Future<void> _clearSession() async {

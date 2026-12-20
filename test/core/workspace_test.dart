@@ -17,6 +17,17 @@ void main() {
     expect(roleForUser(retailer), MobileRole.retailer);
     expect(roleForUser(buyer), MobileRole.buyer);
     expect(sectionsFor(MobileRole.buyer).any((item) => item.section == WorkspaceSection.scan), isTrue);
+    expect(sectionsFor(MobileRole.retailer).any((item) => item.section == WorkspaceSection.transfers), isTrue);
+    expect(sectionsFor(MobileRole.retailer).any((item) => item.section == WorkspaceSection.scan), isTrue);
+  });
+
+  test('central administrator receives only administrator sections', () {
+    final administrator = CurrentUser.fromJson(const {'id': 9, 'phone': '+99365000009', 'is_superuser': true});
+    expect(roleForUser(administrator), MobileRole.administrator);
+    final sections = sectionsFor(roleForUser(administrator)).map((item) => item.section);
+    expect(sections, contains(WorkspaceSection.admin));
+    expect(sections, isNot(contains(WorkspaceSection.transfers)));
+    expect(sections, isNot(contains(WorkspaceSection.products)));
   });
 
   test('organization type overrides top-level admin role', () {

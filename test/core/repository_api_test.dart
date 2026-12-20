@@ -173,7 +173,7 @@ void main() {
     final paths = <String>[];
     final api = _api((request) {
       paths.add('${request.method} ${request.url.path}');
-      return http.Response(request.url.path.endsWith('limits/') ? '{"max_request_quantity":1000}' : '[]', 200);
+      return http.Response(request.url.path.endsWith('limits/') ? '{"max_request_quantity":1000}' : (request.method == 'POST' ? '{}' : '[]'), 200);
     });
     final repository = QrRepository(api);
 

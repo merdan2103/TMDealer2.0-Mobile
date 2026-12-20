@@ -18,10 +18,13 @@ class ApiClient {
   final HttpTransport? _transport;
   final Duration timeout;
   String? _token;
+  Future<void> Function()? onUnauthorized;
 
   bool get hasToken => _token?.isNotEmpty == true;
 
   void setToken(String? token) => _token = token;
+
+  void setUnauthorizedHandler(Future<void> Function()? handler) => onUnauthorized = handler;
 
   Future<Map<String, dynamic>> get(String path) async {
     final request = http.Request('GET', Uri.parse('$baseUrl$path'));
@@ -137,11 +140,33 @@ class ApiClient {
 
   dynamic _decodeJson(http.Response response, {required String endpoint}) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiError.fromStatus(response.statusCode, endpoint: endpoint);
+      final message = _errorMessage(response.body);
+      final error = ApiError.fromStatus(response.statusCode, message: message, endpoint: endpoint);
+      if (error.kind == ApiErrorKind.unauthorized && hasToken) {
+        final handler = onUnauthorized;
+        if (handler != null) Future<void>.microtask(handler);
+      }
+      throw error;
     }
     if (response.statusCode == 204 || response.body.trim().isEmpty) return const <String, dynamic>{};
     final decoded = jsonDecode(response.body);
     return decoded;
+  }
+
+  String? _errorMessage(String body) {
+    if (body.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        for (final key in const ['error', 'detail', 'message']) {
+          final value = decoded[key];
+          if (value is String && value.trim().isNotEmpty) return value.trim();
+        }
+      }
+    } catch (_) {
+      // Keep the typed status error when a server returns non-JSON text.
+    }
+    return null;
   }
 
   String _safeEndpoint(Uri? uri) {
