@@ -3,12 +3,24 @@ import '../../auth/domain/auth_models.dart';
 enum MobileRole { manufacturer, dealer, retailer, buyer, restricted }
 
 MobileRole roleForUser(CurrentUser user) {
-  final value = (user.role ?? '').toLowerCase();
-  if (value.contains('manufacturer') || value.contains('производ')) return MobileRole.manufacturer;
-  if (value.contains('dealer') || value.contains('дилер')) return MobileRole.dealer;
-  if (value.contains('retail') || value.contains('рознич')) return MobileRole.retailer;
-  if (value.contains('buyer') || value.contains('покуп')) return MobileRole.buyer;
-  return user.organizations.isEmpty ? MobileRole.buyer : MobileRole.restricted;
+  final organizationalRoles = <String?>[
+    user.organizationRole,
+    ...user.organizations.map((organization) => organization.role),
+  ];
+  for (final role in organizationalRoles) {
+    final resolved = _roleFromValue(role);
+    if (resolved != null) return resolved;
+  }
+  return _roleFromValue(user.role) ?? (user.organizations.isEmpty ? MobileRole.buyer : MobileRole.restricted);
+}
+
+MobileRole? _roleFromValue(String? value) {
+  final normalized = (value ?? '').toLowerCase();
+  if (normalized.contains('manufacturer') || normalized.contains('производ')) return MobileRole.manufacturer;
+  if (normalized.contains('dealer') || normalized.contains('дилер')) return MobileRole.dealer;
+  if (normalized.contains('retail') || normalized.contains('рознич')) return MobileRole.retailer;
+  if (normalized.contains('buyer') || normalized.contains('покуп')) return MobileRole.buyer;
+  return null;
 }
 
 enum WorkspaceSection { overview, products, qr, warehouse, packaging, transfers, sales, history, scan, profile }

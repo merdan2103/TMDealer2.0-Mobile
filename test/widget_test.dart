@@ -103,9 +103,9 @@ void main() {
     final user = const CurrentUser(
       id: 1,
       phone: '+99365000000',
-      role: 'manufacturer',
+      role: 'admin',
       firstName: 'Ayna',
-      organizations: [OrganizationSummary(id: 1, name: 'Factory')],
+      organizations: [OrganizationSummary(id: 1, name: 'TMDealer Test Manufacturer', role: 'manufacturer')],
     );
     final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
     await tester.pumpWidget(

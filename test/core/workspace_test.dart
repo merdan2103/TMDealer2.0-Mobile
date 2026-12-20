@@ -16,4 +16,23 @@ void main() {
     expect(roleForUser(buyer), MobileRole.buyer);
     expect(sectionsFor(MobileRole.buyer).any((item) => item.section == WorkspaceSection.scan), isTrue);
   });
+
+  test('organization manufacturer role overrides top-level admin role', () {
+    const adminOfManufacturer = CurrentUser(
+      id: 4,
+      phone: '+99365000003',
+      role: 'admin',
+      organizations: [OrganizationSummary(id: 4, name: 'TMDealer Test Manufacturer', role: 'manufacturer')],
+    );
+
+    expect(roleForUser(adminOfManufacturer), MobileRole.manufacturer);
+    expect(sectionsFor(roleForUser(adminOfManufacturer)).map((item) => item.title), containsAll(<String>[
+      'products',
+      'qr',
+      'warehouse',
+      'packaging',
+      'transfers',
+      'history',
+    ]));
+  });
 }

@@ -5,26 +5,29 @@ class AuthSession {
 }
 
 class OrganizationSummary {
-  const OrganizationSummary({required this.id, required this.name, this.kind});
+  const OrganizationSummary({required this.id, required this.name, this.kind, this.role});
   final int id;
   final String name;
   final String? kind;
+  final String? role;
 
   factory OrganizationSummary.fromJson(Map<String, dynamic> json) => OrganizationSummary(
         id: (json['id'] as num?)?.toInt() ?? 0,
         name: json['name'] as String? ?? '',
         kind: json['type'] as String? ?? json['kind'] as String?,
+        role: json['role'] as String? ?? json['organization_role'] as String?,
       );
 }
 
 class CurrentUser {
-  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.role, this.organizations = const []});
+  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.role, this.organizationRole, this.organizations = const []});
   final int id;
   final String phone;
   final String? firstName;
   final String? lastName;
   final String? email;
   final String? role;
+  final String? organizationRole;
   final List<OrganizationSummary> organizations;
 
   String get displayName {
@@ -59,6 +62,7 @@ class CurrentUser {
       lastName: json['last_name'] as String?,
       email: json['email'] as String?,
       role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? json['organization_type'] as String? ?? membershipRole,
+      organizationRole: membershipRole,
       organizations: rawOrganizations.whereType<Map<String, dynamic>>().map(OrganizationSummary.fromJson).toList(growable: false),
     );
   }
