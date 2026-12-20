@@ -142,7 +142,20 @@ class _ProductEditorState extends State<ProductEditor> {
 }
 
 class FullWarehousePage extends ConsumerStatefulWidget { const FullWarehousePage({super.key}); @override ConsumerState<FullWarehousePage> createState() => _FullWarehousePageState(); }
-class _FullWarehousePageState extends ConsumerState<FullWarehousePage> { List<Map<String, dynamic>> rows = []; String query = ''; Object? error; bool loading = true; Future<void>? _loadFuture; late final WarehouseInitialLoader _loader; WarehouseLoadDiagnostic? _diagnostic; @override void initState() { super.initState(); _loader = ref.read(warehouseInitialLoaderProvider); load(); } Future<void> load() {
+class _FullWarehousePageState extends ConsumerState<FullWarehousePage> { List<Map<String, dynamic>> rows = []; String query = ''; Object? error; bool loading = true; Future<void>? _loadFuture; late final WarehouseInitialLoader _loader; WarehouseLoadDiagnostic? _diagnostic;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The first fetch reads Localizations.localeOf(context).
+    if (_started) return;
+    _started = true;
+    _loader = ref.read(warehouseInitialLoaderProvider);
+    load();
+  }
+
+  Future<void> load() {
     final current = _loadFuture;
     if (current != null) return current;
     final operation = _runLoad();

@@ -42,6 +42,10 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - run: flutter build apk --debug
+
+      - run: git diff --check
+
       - name: Build APK
         run: flutter build apk --release --dart-define=TMDEALER_API_BASE_URL=https://tmdealer.nstruebel.com/api
 

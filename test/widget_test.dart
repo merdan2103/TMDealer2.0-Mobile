@@ -62,25 +62,26 @@ class _LocaleHarness extends StatelessWidget {
       );
 }
 
-class _QueuedWarehouseTransport {
-  _QueuedWarehouseTransport(this.responses);
+class _WarehouseTransport {
+  final _requests = <Completer<http.Response>>[];
 
-  final List<Future<http.Response>> responses;
-  int calls = 0;
+  int get calls => _requests.length;
 
   Future<http.Response> call(http.Request request) {
-    calls += 1;
-    debugPrint("warehouse transport call $calls");
-    if (responses.isEmpty) return Future<http.Response>.error(StateError('unexpected warehouse request'));
-    return responses.removeAt(0);
+    final response = Completer<http.Response>();
+    _requests.add(response);
+    if (calls > 2) response.completeError(StateError('unexpected warehouse request'));
+    return response.future;
   }
-}
 
-Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
-  for (var attempt = 0; attempt < 20 && !condition(); attempt += 1) {
-    await tester.pump();
+  Future<Completer<http.Response>> pendingRequest(WidgetTester tester, int number) async {
+    // Drain the API and loader continuations without advancing the retry clock.
+    await tester.idle();
+    expect(calls, number, reason: 'Expected warehouse request #$number');
+    expect(_requests.take(number - 1).every((r) => r.isCompleted), isTrue);
+    expect(_requests.last.isCompleted, isFalse);
+    return _requests.last;
   }
-  expect(condition(), isTrue);
 }
 
 void main() {
@@ -166,9 +167,7 @@ void main() {
   });
 
   testWidgets('warehouse retries a transient initial failure without showing an error', (tester) async {
-    final firstResponse = Completer<http.Response>();
-    final secondResponse = Completer<http.Response>();
-    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
+    final transport = _WarehouseTransport();
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
       transport: transport.call,
@@ -185,16 +184,20 @@ void main() {
           fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
           warehouseInitialLoaderProvider.overrideWithValue(loader),
         ],
-        child: const MaterialApp(home: FullWarehousePage()),
+        child: const MaterialApp(home: Scaffold(body: FullWarehousePage())),
       ),
     );
-    await tester.pump();
-    await _pumpUntil(tester, () => transport.calls == 1);
+    final firstResponse = await transport.pendingRequest(tester, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     firstResponse.completeError(const SocketException('temporary network failure'));
-    await _pumpUntil(tester, () => transport.calls == 2);
+    final secondResponse = await transport.pendingRequest(tester, 2);
+    await tester.pump();
+    expect(find.byType(MobileErrorView), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     secondResponse.complete(http.Response('[{"name":"Recovered stock","total":1,"available":1,"packed":0,"reserved":0}]', 200));
-    await _pumpUntil(tester, () => find.text('Recovered stock').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(transport.calls, 2);
 
     expect(find.byType(MobileErrorView), findsNothing);
     expect(find.text('Не удалось выполнить запрос'), findsNothing);
@@ -203,9 +206,7 @@ void main() {
   });
 
   testWidgets('warehouse retries an unknown transport failure and shows data', (tester) async {
-    final firstResponse = Completer<http.Response>();
-    final secondResponse = Completer<http.Response>();
-    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
+    final transport = _WarehouseTransport();
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
       transport: transport.call,
@@ -222,16 +223,20 @@ void main() {
           fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
           warehouseInitialLoaderProvider.overrideWithValue(loader),
         ],
-        child: const MaterialApp(home: FullWarehousePage()),
+        child: const MaterialApp(home: Scaffold(body: FullWarehousePage())),
       ),
     );
-    await tester.pump();
-    await _pumpUntil(tester, () => transport.calls == 1);
+    final firstResponse = await transport.pendingRequest(tester, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     firstResponse.completeError(StateError('transport adapter failed'));
-    await _pumpUntil(tester, () => transport.calls == 2);
+    final secondResponse = await transport.pendingRequest(tester, 2);
+    await tester.pump();
+    expect(find.byType(MobileErrorView), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     secondResponse.complete(http.Response('[{"name":"Recovered after transport failure"}]', 200));
-    await _pumpUntil(tester, () => find.text('Recovered after transport failure').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(transport.calls, 2);
 
     expect(find.byType(MobileErrorView), findsNothing);
     expect(find.text('Recovered after transport failure'), findsOneWidget);
@@ -239,9 +244,7 @@ void main() {
   });
 
   testWidgets('warehouse keeps manual retry after a non-retryable initial error', (tester) async {
-    final firstResponse = Completer<http.Response>();
-    final secondResponse = Completer<http.Response>();
-    final transport = _QueuedWarehouseTransport([firstResponse.future, secondResponse.future]);
+    final transport = _WarehouseTransport();
     final api = ApiClient(
       baseUrl: 'https://example.invalid/api',
       transport: transport.call,
@@ -256,19 +259,24 @@ void main() {
           apiClientProvider.overrideWithValue(api),
           fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
         ],
-        child: const MaterialApp(home: FullWarehousePage()),
+        child: const MaterialApp(home: Scaffold(body: FullWarehousePage())),
       ),
     );
-    await tester.pump();
-    await _pumpUntil(tester, () => transport.calls == 1);
+    final firstResponse = await transport.pendingRequest(tester, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     firstResponse.complete(http.Response('{"error":"forbidden"}', 403));
-    await _pumpUntil(tester, () => find.byType(MobileErrorView).evaluate().isNotEmpty);
-
+    await tester.pumpAndSettle();
+    expect(transport.calls, 1);
     expect(find.byType(MobileErrorView), findsOneWidget);
     await tester.tap(find.byType(FilledButton));
-    await _pumpUntil(tester, () => transport.calls == 2);
+    final secondResponse = await transport.pendingRequest(tester, 2);
+    await tester.pump();
+    expect(find.byType(MobileErrorView), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     secondResponse.complete(http.Response('[]', 200));
-    await _pumpUntil(tester, () => find.byType(MobileErrorView).evaluate().isEmpty);
+    await tester.pumpAndSettle();
+    expect(transport.calls, 2);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.byType(MobileErrorView), findsNothing);
     expect(tester.takeException(), isNull);
   });
