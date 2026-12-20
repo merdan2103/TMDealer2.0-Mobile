@@ -106,9 +106,24 @@ class _AdminPageState extends ConsumerState<AdminPage> {
         SegmentedButton<int>(segments: [for (var i = 0; i < labels.length; i++) ButtonSegment(value: i, label: Text(labels[i]))], selected: {tab}, onSelectionChanged: (value) { setState(() => tab = value.first); load(); }),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(AuthText.error(context, error!), style: TextStyle(color: Theme.of(context).colorScheme.error))),
         if (loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-        else if (tab == 0) ...users.map((row) => Card(child: ListTile(title: Text('${row['first_name'] ?? ''} ${row['last_name'] ?? ''}'.trim().isEmpty ? '${row['phone'] ?? ''}' : '${row['first_name'] ?? ''} ${row['last_name'] ?? ''}'), subtitle: Text('${row['phone'] ?? ''} · ${row['is_active'] == true ? AuthText.value(context, 'adminActive') : AuthText.value(context, 'adminBlocked')}'), trailing: row['is_superuser'] == true ? null : IconButton(icon: Icon(row['is_active'] == true ? Icons.block : Icons.restore), onPressed: () => toggleUser(row)))))
-        else if (tab == 1) ...organizations.map((row) => Card(child: ListTile(title: Text('${row['name'] ?? ''}'), subtitle: Text('${row['organization_type'] ?? ''} · ${row['is_active'] == true ? AuthText.value(context, 'adminOrgEnabled') : AuthText.value(context, 'adminOrgDisabled')}'), trailing: IconButton(icon: Icon(row['is_active'] == true ? Icons.pause : Icons.play_arrow), onPressed: () => toggleOrganization(row)))))
-        else ...applications.map((row) => Card(child: ListTile(title: Text('${row['name'] ?? row['applicant'] ?? ''}'), subtitle: Text('${row['organization_type'] ?? ''} · ${row['status'] ?? ''}'), trailing: Wrap(children: [IconButton(icon: const Icon(Icons.check), onPressed: () => review(row, 'approve')), IconButton(icon: const Icon(Icons.close), onPressed: () => review(row, 'reject'))]))),
+        else if (tab == 0) ...users.map((row) => Card(child: ListTile(
+              title: Text('${row['first_name'] ?? ''} ${row['last_name'] ?? ''}'.trim().isEmpty ? '${row['phone'] ?? ''}' : '${row['first_name'] ?? ''} ${row['last_name'] ?? ''}'),
+              subtitle: Text('${row['phone'] ?? ''} · ${row['is_active'] == true ? AuthText.value(context, 'adminActive') : AuthText.value(context, 'adminBlocked')}'),
+              trailing: row['is_superuser'] == true ? null : IconButton(icon: Icon(row['is_active'] == true ? Icons.block : Icons.restore), onPressed: () => toggleUser(row)),
+            )))
+        else if (tab == 1) ...organizations.map((row) => Card(child: ListTile(
+              title: Text('${row['name'] ?? ''}'),
+              subtitle: Text('${row['organization_type'] ?? ''} · ${row['is_active'] == true ? AuthText.value(context, 'adminOrgEnabled') : AuthText.value(context, 'adminOrgDisabled')}'),
+              trailing: IconButton(icon: Icon(row['is_active'] == true ? Icons.pause : Icons.play_arrow), onPressed: () => toggleOrganization(row)),
+            )))
+        else ...applications.map((row) => Card(child: ListTile(
+              title: Text('${row['name'] ?? row['applicant'] ?? ''}'),
+              subtitle: Text('${row['organization_type'] ?? ''} · ${row['status'] ?? ''}'),
+              trailing: Wrap(children: [
+                IconButton(icon: const Icon(Icons.check), onPressed: () => review(row, 'approve')),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => review(row, 'reject')),
+              ]),
+            ))),
         if (!loading && empty) Padding(padding: const EdgeInsets.all(24), child: Text(AuthText.value(context, 'empty'))),
       ]),
     );
