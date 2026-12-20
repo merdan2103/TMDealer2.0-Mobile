@@ -29,6 +29,16 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(AuthText.value(context, _item.title)),
+        leading: wide
+            ? null
+            : Builder(
+                builder: (context) => IconButton(
+                  key: const Key('open-app-drawer'),
+                  tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                ),
+              ),
         actions: [
           PopupMenuButton<Locale>(
             onSelected: widget.onLocaleChanged,
