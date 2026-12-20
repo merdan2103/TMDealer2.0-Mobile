@@ -153,7 +153,7 @@ class _FullWarehousePageState extends ConsumerState<FullWarehousePage> { List<Ma
     });
     try {
       final value = await _loader.load(fetch: () {
-        if (!mounted) return const <Map<String, dynamic>>[];
+        if (!mounted) return Future.value(const <Map<String, dynamic>>[]);
         final auth = ref.read(authControllerProvider);
         final api = ref.read(apiClientProvider);
         if (auth.status != AuthStatus.authenticated || auth.user == null || !api.hasToken) {
