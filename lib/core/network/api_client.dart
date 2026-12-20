@@ -77,19 +77,44 @@ class ApiClient {
     return response.bodyBytes;
   }
 
-  Future<http.Response> _send(http.Request request) {
+  Future<http.Response> _send(http.Request request) async {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
     final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
-    return future.timeout(timeout).catchError((Object error) {
-      if (error is ApiError) throw error;
-      if (error is TimeoutException || error is SocketException || error is http.ClientException) {
-        throw ApiError.fromTransport(
-          error is TimeoutException ? TimeoutException('request timeout') : SocketException('network request failed'),
-          endpoint: _safeEndpoint(request.url),
-        );
-      }
-      throw error;
-    });
+    try {
+      return await future.timeout(timeout);
+    } on ApiError {
+      rethrow;
+    } catch (error) {
+      throw _transportError(error, endpoint: _safeEndpoint(request.url));
+    }
+  }
+
+  ApiError _transportError(Object error, {required String endpoint}) {
+    if (error is TimeoutException) {
+      return ApiError.fromTransport(error, endpoint: endpoint);
+    }
+    if (error is SocketException ||
+        error is http.ClientException ||
+        error is HttpException ||
+        error is HandshakeException ||
+        error is OSError ||
+        _isConnectionFailure(error)) {
+      return ApiError.fromTransport(error, endpoint: endpoint);
+    }
+    return ApiError(
+      kind: ApiErrorKind.network,
+      message: 'Network request failed (${error.runtimeType})',
+      endpoint: endpoint,
+    );
+  }
+
+  bool _isConnectionFailure(Object error) {
+    final value = error.toString().toLowerCase();
+    return value.contains('connection reset') ||
+        value.contains('connection closed') ||
+        value.contains('connection aborted') ||
+        value.contains('broken pipe') ||
+        value.contains('socket closed');
   }
 
   Map<String, dynamic> _decodeMap(http.Response response, {required String endpoint}) {

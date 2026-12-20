@@ -29,7 +29,7 @@ class ApiError implements Exception {
 
   factory ApiError.fromTransport(Object error, {String? endpoint}) => ApiError(
         kind: error is TimeoutException ? ApiErrorKind.timeout : ApiErrorKind.network,
-        message: error.toString(),
+        message: error is TimeoutException ? 'Request timed out' : 'Network request failed',
         endpoint: endpoint,
       );
 

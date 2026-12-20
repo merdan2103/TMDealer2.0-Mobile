@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:tmdealer_mobile/core/errors/api_error.dart';
@@ -64,4 +67,29 @@ void main() {
     expect(captured.headers['Idempotency-Key'], 'qr-request-1');
     expect(captured.url.path, '/api/qr/requests/');
   });
+
+  for (final scenario in <({String name, Object error, ApiErrorKind kind})>[
+    (name: 'SocketException', error: const SocketException('network is unreachable'), kind: ApiErrorKind.network),
+    (name: 'TimeoutException', error: const TimeoutException('request timeout'), kind: ApiErrorKind.timeout),
+    (name: 'ClientException', error: http.ClientException('connection closed'), kind: ApiErrorKind.network),
+    (name: 'connection reset', error: const HttpException('connection reset by peer'), kind: ApiErrorKind.network),
+  ]) {
+    test('maps ${scenario.name} to a safe transport ApiError', () async {
+      final client = ApiClient(
+        baseUrl: 'https://example.invalid/api',
+        transport: (request) async => throw scenario.error,
+      );
+
+      try {
+        await client.get('/warehouse/');
+        fail('Expected ApiError');
+      } on ApiError catch (error) {
+        expect(error.kind, scenario.kind);
+        expect(error.statusCode, isNull);
+        expect(error.endpoint, '/api/warehouse/');
+        expect(error.message, isNot(contains('network is unreachable')));
+        expect(error.message, isNot(contains('connection reset by peer')));
+      }
+    });
+  }
 }
