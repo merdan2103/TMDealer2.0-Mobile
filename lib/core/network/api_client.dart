@@ -23,7 +23,15 @@ class ApiClient {
 
   Future<Map<String, dynamic>> get(String path) async {
     final request = http.Request('GET', Uri.parse('$baseUrl$path'));
-    return _decode(await _send(request));
+    return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
+  }
+
+  Future<List<Map<String, dynamic>>> getList(String path) async {
+    final request = http.Request('GET', Uri.parse('$baseUrl$path'));
+    final endpoint = _safeEndpoint(request.url);
+    final decoded = await _decodeJson(await _send(request), endpoint: endpoint);
+    if (decoded is List) return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+    throw ApiError(kind: ApiErrorKind.unknown, message: 'Expected a JSON list', endpoint: endpoint);
   }
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
@@ -31,7 +39,7 @@ class ApiClient {
       ..headers['content-type'] = 'application/json'
       ..body = jsonEncode(body);
     if (idempotencyKey != null) request.headers['Idempotency-Key'] = idempotencyKey;
-    return _decode(await _send(request));
+    return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
   }
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
@@ -39,7 +47,7 @@ class ApiClient {
       ..headers['content-type'] = 'application/json'
       ..body = jsonEncode(body);
     if (idempotencyKey != null) request.headers['Idempotency-Key'] = idempotencyKey;
-    return _decode(await _send(request));
+    return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
   }
 
   Future<http.Response> _send(http.Request request) {
@@ -48,19 +56,37 @@ class ApiClient {
     return future.timeout(timeout).catchError((Object error) {
       if (error is ApiError) throw error;
       if (error is TimeoutException || error is SocketException || error is http.ClientException) {
-        throw ApiError.fromTransport(error);
+        throw ApiError.fromTransport(
+          error is TimeoutException ? TimeoutException('request timeout') : SocketException('network request failed'),
+          endpoint: _safeEndpoint(request.url),
+        );
       }
       throw error;
     });
   }
 
-  Map<String, dynamic> _decode(http.Response response) {
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiError.fromStatus(response.statusCode);
-    }
-    final decoded = jsonDecode(response.body);
+  Map<String, dynamic> _decodeMap(http.Response response, {required String endpoint}) {
+    final decoded = _decodeJson(response, endpoint: endpoint);
     if (decoded is Map<String, dynamic>) return decoded;
-    throw const ApiError(kind: ApiErrorKind.unknown, message: 'Unexpected API response');
+    throw ApiError(kind: ApiErrorKind.unknown, message: 'Expected a JSON object', endpoint: endpoint);
+  }
+
+  dynamic _decodeJson(http.Response response, {required String endpoint}) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiError.fromStatus(response.statusCode, endpoint: endpoint);
+    }
+    if (response.statusCode == 204 || response.body.trim().isEmpty) return const <String, dynamic>{};
+    final decoded = jsonDecode(response.body);
+    return decoded;
+  }
+
+  String _safeEndpoint(Uri? uri) {
+    if (uri == null) return 'unknown';
+    final path = uri.path.replaceFirst(
+      RegExp(r'(/(?:qr/(?:lookup|verify)|sales/scan|packaging/(?:qr|verify))/)[^/]+'),
+      r'$1<redacted>',
+    );
+    return path;
   }
 
 }

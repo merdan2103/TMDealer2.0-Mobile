@@ -97,6 +97,6 @@ class _WorkspaceContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged);
-    return OperationPage(section: item.section, onLogout: onLogout);
+    return OperationPage(section: item.section, user: user, onLogout: onLogout);
   }
 }

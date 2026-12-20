@@ -37,7 +37,7 @@ class AuthText {
     const messages = <ApiErrorKind, Map<String, String>>{
       ApiErrorKind.network: {'ru': 'Нет соединения с интернетом.', 'tk': 'Internet birikmesi ýok.', 'en': 'No internet connection.'},
       ApiErrorKind.timeout: {'ru': 'Сервер не ответил вовремя.', 'tk': 'Serwer wagtynda jogap bermedi.', 'en': 'The server did not respond in time.'},
-      ApiErrorKind.validation: {'ru': 'Неверный или просроченный код.', 'tk': 'Nädogry ýa-da möhleti geçen kod.', 'en': 'The code is invalid or expired.'},
+      ApiErrorKind.validation: {'ru': 'Проверьте введённые данные.', 'tk': 'Girizilen maglumatlary barlaň.', 'en': 'Check the entered data.'},
       ApiErrorKind.forbidden: {'ru': 'Недостаточно прав для этого действия.', 'tk': 'Bu hereket üçin hukuk ýok.', 'en': 'You do not have permission for this action.'},
       ApiErrorKind.notFound: {'ru': 'Данные не найдены.', 'tk': 'Maglumat tapylmady.', 'en': 'Data was not found.'},
       ApiErrorKind.conflict: {'ru': 'Операция конфликтует с текущим состоянием.', 'tk': 'Amal häzirki ýagdaý bilen gapma-garşy.', 'en': 'The operation conflicts with the current state.'},

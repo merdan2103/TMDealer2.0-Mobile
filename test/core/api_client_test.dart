@@ -19,4 +19,27 @@ void main() {
     expect(captured.headers['Authorization'], 'Token test-token');
     expect(captured.headers['Idempotency-Key'], 'key-1');
   });
+
+  test('decodes JSON arrays and exposes safe endpoint/status diagnostics', () async {
+    final client = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => http.Response('[]', 200),
+    );
+
+    expect(await client.getList('/products/'), isEmpty);
+
+    final failing = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => http.Response('{"error":"not found"}', 404),
+    );
+
+    await expectLater(
+      failing.get('/qr/lookup/secret-token/'),
+      throwsA(
+        isA<ApiError>()
+            .having((error) => error.statusCode, 'status', 404)
+            .having((error) => error.endpoint, 'endpoint', '/qr/lookup/<redacted>'),
+      ),
+    );
+  });
 }
