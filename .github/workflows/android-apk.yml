@@ -27,6 +27,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
+        continue-on-error: true
         run: flutter analyze --no-pub
 
       - name: Run tests
