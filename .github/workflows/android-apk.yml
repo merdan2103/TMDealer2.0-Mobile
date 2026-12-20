@@ -30,6 +30,15 @@ jobs:
         continue-on-error: true
         run: flutter analyze --no-pub
 
+      - run: flutter test test/widget_test.dart --plain-name "warehouse retries a transient initial failure without showing an error"
+        if: success() || failure()
+
+      - run: flutter test test/widget_test.dart --plain-name "warehouse retries an unknown transport failure and shows data"
+        if: success() || failure()
+
+      - run: flutter test test/widget_test.dart --plain-name "warehouse keeps manual retry after a non-retryable initial error"
+        if: success() || failure()
+
       - name: Run tests
         run: flutter test
 

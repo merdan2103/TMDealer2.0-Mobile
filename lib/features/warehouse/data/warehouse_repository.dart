@@ -46,7 +46,7 @@ class WarehouseInitialLoader {
       onDiagnostic?.call(const WarehouseLoadDiagnostic(endpoint: '/api/warehouse/', attempt: 1, success: true));
       return result;
     } catch (error) {
-      final normalized = _normalizeFetchError(error);
+      print("initial warehouse error: $error"); final normalized = _normalizeFetchError(error);
       onDiagnostic?.call(_diagnostic(normalized, 1));
       if (!_isRetryable(normalized)) throw normalized;
       await _sleeper(retryDelay);

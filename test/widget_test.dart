@@ -70,6 +70,7 @@ class _QueuedWarehouseTransport {
 
   Future<http.Response> call(http.Request request) {
     calls += 1;
+    debugPrint("warehouse transport call $calls");
     if (responses.isEmpty) return Future<http.Response>.error(StateError('unexpected warehouse request'));
     return responses.removeAt(0);
   }
