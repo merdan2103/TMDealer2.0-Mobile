@@ -82,8 +82,8 @@ class ApiClient {
     final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
     try {
       return await future.timeout(timeout);
-    } on ApiError {
-      rethrow;
+    } on ApiError catch (error) {
+      return _normalizeTransportApiError(error, endpoint: _safeEndpoint(request.url));
     } catch (error) {
       throw _transportError(error, endpoint: _safeEndpoint(request.url));
     }
@@ -105,6 +105,18 @@ class ApiClient {
       kind: ApiErrorKind.network,
       message: 'Network request failed (${error.runtimeType})',
       endpoint: endpoint,
+    );
+  }
+
+  ApiError _normalizeTransportApiError(ApiError error, {required String endpoint}) {
+    if (error.statusCode != null ||
+        (error.kind != ApiErrorKind.unknown && error.kind != ApiErrorKind.network && error.kind != ApiErrorKind.timeout)) {
+      return error;
+    }
+    return ApiError(
+      kind: error.kind == ApiErrorKind.timeout ? ApiErrorKind.timeout : ApiErrorKind.network,
+      message: error.kind == ApiErrorKind.timeout ? 'Request timed out' : 'Network request failed',
+      endpoint: error.endpoint ?? endpoint,
     );
   }
 

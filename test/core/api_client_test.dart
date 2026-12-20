@@ -70,7 +70,7 @@ void main() {
 
   for (final scenario in <({String name, Object error, ApiErrorKind kind})>[
     (name: 'SocketException', error: const SocketException('network is unreachable'), kind: ApiErrorKind.network),
-    (name: 'TimeoutException', error: const TimeoutException('request timeout'), kind: ApiErrorKind.timeout),
+    (name: 'TimeoutException', error: TimeoutException('request timeout'), kind: ApiErrorKind.timeout),
     (name: 'ClientException', error: http.ClientException('connection closed'), kind: ApiErrorKind.network),
     (name: 'connection reset', error: const HttpException('connection reset by peer'), kind: ApiErrorKind.network),
   ]) {
@@ -92,4 +92,24 @@ void main() {
       }
     });
   }
+
+  test('normalizes a transport ApiError with unknown kind to network', () async {
+    final client = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => throw const ApiError(
+        kind: ApiErrorKind.unknown,
+        message: 'transport failed',
+      ),
+    );
+
+    try {
+      await client.get('/warehouse/');
+      fail('Expected ApiError');
+    } on ApiError catch (error) {
+      expect(error.kind, ApiErrorKind.network);
+      expect(error.statusCode, isNull);
+      expect(error.endpoint, '/api/warehouse/');
+      expect(error.message, 'Network request failed');
+    }
+  });
 }
