@@ -37,7 +37,6 @@ class _FakeAuthController extends AuthController {
 void main() {
   testWidgets('TMDealer Mobile shell starts successfully', (tester) async {
     final controller = _FakeAuthController();
-    addTearDown(controller.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authControllerProvider.overrideWith((ref) => controller)],
