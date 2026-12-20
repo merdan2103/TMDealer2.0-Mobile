@@ -100,7 +100,7 @@ void main() {
   });
 
   testWidgets('manufacturer drawer contains role sections', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final user = CurrentUser.fromJson(jsonDecode('''
       {
