@@ -30,10 +30,25 @@ jobs:
         continue-on-error: true
         run: flutter analyze --no-pub
 
+      - name: Test transient automatic retry
+        run: flutter test test/widget_test.dart --plain-name "warehouse retries a transient initial failure without showing an error"
+
+      - name: Test unknown transport retry
+        run: flutter test test/widget_test.dart --plain-name "warehouse retries an unknown transport failure and shows data"
+
+      - name: Test manual retry after non-retryable error
+        run: flutter test test/widget_test.dart --plain-name "warehouse keeps manual retry after a non-retryable initial error"
+
       - name: Run tests
         run: flutter test
 
-      - name: Build APK
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Check diff
+        run: git diff --check
+
+      - name: Build release APK
         run: flutter build apk --release --dart-define=TMDEALER_API_BASE_URL=https://tmdealer.nstruebel.com/api
 
       - name: Upload APK
