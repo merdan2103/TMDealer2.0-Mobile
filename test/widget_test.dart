@@ -150,7 +150,7 @@ void main() {
       transport: (request) async {
         calls += 1;
         if (calls == 1) throw const SocketException('temporary network failure');
-        return http.Response('[]', 200);
+        return http.Response('[{"name":"Recovered stock","total":1,"available":1,"packed":0,"reserved":0}]', 200);
       },
     )..setToken('fake-access');
     final user = const CurrentUser(id: 10, phone: '+99365000010', role: 'manufacturer', organizations: [OrganizationSummary(id: 10, name: 'Factory', kind: 'manufacturer')]);
@@ -174,6 +174,43 @@ void main() {
     expect(calls, 2);
     expect(find.byType(MobileErrorView), findsNothing);
     expect(find.text('Не удалось выполнить запрос'), findsNothing);
+    expect(find.text('Recovered stock'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('warehouse keeps manual retry after a non-retryable initial error', (tester) async {
+    var calls = 0;
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async {
+        calls += 1;
+        if (calls == 1) return http.Response('{"error":"forbidden"}', 403);
+        return http.Response('[]', 200);
+      },
+    )..setToken('fake-access');
+    const user = CurrentUser(id: 11, phone: '+99365000011', role: 'manufacturer', organizations: [OrganizationSummary(id: 11, name: 'Factory', kind: 'manufacturer')]);
+    final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith((ref) => controller),
+          apiClientProvider.overrideWithValue(api),
+          fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
+        ],
+        child: const MaterialApp(home: FullWarehousePage()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 1);
+    expect(find.byType(MobileErrorView), findsOneWidget);
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 2);
+    expect(find.byType(MobileErrorView), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
