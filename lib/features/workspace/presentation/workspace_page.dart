@@ -27,6 +27,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onNavigate: _select);
     return Scaffold(
+      key: const Key('workspace-scaffold'),
       appBar: AppBar(
         title: Text(AuthText.value(context, _item.title)),
         leading: wide

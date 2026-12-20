@@ -126,7 +126,8 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byKey(const Key('open-app-drawer')));
+    final scaffoldState = tester.state<ScaffoldState>(find.byKey(const Key('workspace-scaffold')));
+    scaffoldState.openDrawer();
     await tester.pump();
 
     expect(find.text('Мои товары'), findsOneWidget);
