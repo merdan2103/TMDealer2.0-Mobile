@@ -11,4 +11,5 @@ class PackagingRepository {
   Future<Map<String, dynamic>> aggregate(int id, Map<String, dynamic> body, {required String idempotencyKey}) => _api.post('/packaging/instances/$id/aggregate/', body, idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> split(int id, Map<String, dynamic> body, {required String idempotencyKey}) => _api.post('/packaging/instances/$id/split/', body, idempotencyKey: idempotencyKey);
   Future<Map<String, dynamic>> repack(Map<String, dynamic> body, {required String idempotencyKey}) => _api.post('/packaging/repack/', body, idempotencyKey: idempotencyKey);
+  Future<List<int>> qrImage(String token) => _api.getBytes('/packaging/qr/${Uri.encodeComponent(token)}/');
 }

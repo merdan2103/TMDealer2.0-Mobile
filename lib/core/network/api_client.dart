@@ -50,6 +50,20 @@ class ApiClient {
     return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
   }
 
+  Future<Map<String, dynamic>> delete(String path) async {
+    final request = http.Request('DELETE', Uri.parse('$baseUrl$path'));
+    return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
+  }
+
+  Future<List<int>> getBytes(String path) async {
+    final request = http.Request('GET', Uri.parse('$baseUrl$path'));
+    final response = await _send(request);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiError.fromStatus(response.statusCode, endpoint: _safeEndpoint(request.url));
+    }
+    return response.bodyBytes;
+  }
+
   Future<http.Response> _send(http.Request request) {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
     final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);

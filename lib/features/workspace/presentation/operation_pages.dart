@@ -16,6 +16,7 @@ import '../../sales/data/sales_repository.dart';
 import '../../transfers/data/transfer_repository.dart';
 import '../../warehouse/data/warehouse_repository.dart';
 import '../domain/workspace_models.dart';
+import 'workspace_pages.dart';
 
 List<Map<String, dynamic>> rowsFrom(Object? response) {
   if (response is List) return response.whereType<Map<String, dynamic>>().toList(growable: false);
@@ -27,19 +28,22 @@ List<Map<String, dynamic>> rowsFrom(Object? response) {
 }
 
 class OperationPage extends StatelessWidget {
-  const OperationPage({super.key, required this.section, required this.user, required this.onLogout});
+  const OperationPage({super.key, required this.section, required this.user, required this.onLogout, this.onNavigate});
   final WorkspaceSection section;
   final CurrentUser user;
   final VoidCallback onLogout;
+  final ValueChanged<WorkspaceSection>? onNavigate;
   @override
   Widget build(BuildContext context) => switch (section) {
-        WorkspaceSection.products => ProductsPage(organizationId: _organizationId(user)),
-        WorkspaceSection.warehouse || WorkspaceSection.overview => const WarehousePage(),
-        WorkspaceSection.packaging => PackagingPage(organizationId: _organizationId(user)),
-        WorkspaceSection.transfers => TransfersPage(sourceOrganizationId: _organizationId(user)),
-        WorkspaceSection.sales => const SalesPage(),
-        WorkspaceSection.history => const HistoryPage(),
-        WorkspaceSection.scan => const BuyerQrPage(),
+        WorkspaceSection.overview => FullOverviewPage(user: user, onNavigate: onNavigate),
+        WorkspaceSection.products => FullProductsPage(organizationId: _organizationId(user)),
+        WorkspaceSection.qr => const FullQrPage(),
+        WorkspaceSection.warehouse => const FullWarehousePage(),
+        WorkspaceSection.packaging => FullPackagingPage(organizationId: _organizationId(user)),
+        WorkspaceSection.transfers => FullTransfersPage(user: user),
+        WorkspaceSection.sales => const FullSalesPage(),
+        WorkspaceSection.history => const FullHistoryPage(),
+        WorkspaceSection.scan => const FullBuyerPage(),
         _ => const SizedBox.shrink(),
       };
 }
@@ -243,7 +247,7 @@ class _BuyerQrPageState extends ConsumerState<BuyerQrPage> {
   @override
   void dispose() { adapter.dispose(); token.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () async { final value = await adapter.scanCamera(context); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () async { final value = await adapter.pickImageFile(); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () async { final value = await adapter.scanCamera(context); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () async { final value = await adapter.pickImageFile(); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), qrToken: token.text.trim(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
   Future<void> _lookup(String value) async { if (value.isEmpty) return; final valueResult = await ref.read(qrRepositoryProvider).lookup(value); if (mounted) setState(() => result = valueResult); }
 }
 

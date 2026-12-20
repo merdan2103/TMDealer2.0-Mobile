@@ -25,7 +25,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged);
+    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onNavigate: _select);
     return Scaffold(
       appBar: AppBar(
         title: Text(AuthText.value(context, _item.title)),
@@ -89,14 +89,15 @@ class _WorkspaceDrawer extends StatelessWidget {
 }
 
 class _WorkspaceContent extends ConsumerWidget {
-  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged});
+  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onNavigate});
   final WorkspaceItem item;
   final CurrentUser user;
   final VoidCallback onLogout;
   final ValueChanged<Locale> onLocaleChanged;
+  final ValueChanged<WorkspaceSection> onNavigate;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged);
-    return OperationPage(section: item.section, user: user, onLogout: onLogout);
+    return OperationPage(section: item.section, user: user, onLogout: onLogout, onNavigate: onNavigate);
   }
 }

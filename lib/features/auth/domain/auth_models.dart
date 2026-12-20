@@ -14,7 +14,13 @@ class OrganizationSummary {
 
   factory OrganizationSummary.fromJson(Map<String, dynamic> json) {
     final nested = json['organization'] is Map<String, dynamic> ? json['organization'] as Map<String, dynamic> : const <String, dynamic>{};
-    final organizationType = json['organization_type'] as String? ?? nested['organization_type'] as String? ?? json['type'] as String? ?? nested['type'] as String? ?? json['kind'] as String?;
+    final organizationType = json['organization_type'] as String? ??
+        json['organization_role'] as String? ??
+        nested['organization_type'] as String? ??
+        nested['organization_role'] as String? ??
+        json['type'] as String? ??
+        nested['type'] as String? ??
+        json['kind'] as String?;
     return OrganizationSummary(
       id: (json['id'] as num?)?.toInt() ?? (nested['id'] as num?)?.toInt() ?? 0,
       name: json['name'] as String? ?? nested['name'] as String? ?? '',
@@ -41,12 +47,32 @@ class CurrentUser {
   }
 
   factory CurrentUser.fromJson(Map<String, dynamic> json) {
-    final rawOrganizations = json['organizations'] as List<dynamic>? ?? const [];
-    final memberships = json['memberships'] as List<dynamic>? ?? const [];
+    final organizationsValue = json['organizations'];
+    final rawOrganizations = organizationsValue is List
+        ? organizationsValue
+        : organizationsValue is Map<String, dynamic>
+            ? [organizationsValue]
+            : const <dynamic>[];
+    final membershipsValue = json['memberships'];
+    final memberships = membershipsValue is List
+        ? membershipsValue
+        : membershipsValue is Map<String, dynamic>
+            ? [membershipsValue]
+            : const <dynamic>[];
+    final organizationObjects = <Map<String, dynamic>>[
+      ...rawOrganizations.whereType<Map<String, dynamic>>(),
+    ];
     String? membershipRole;
     String? membershipPermissionRole;
     for (final membership in memberships.whereType<Map<String, dynamic>>()) {
       final organization = membership['organization'] is Map<String, dynamic> ? membership['organization'] as Map<String, dynamic> : const <String, dynamic>{};
+      if (organization.isNotEmpty && !organizationObjects.any((item) => item['id'] == organization['id'])) {
+        organizationObjects.add({
+          ...organization,
+          if (membership['organization_type'] != null) 'organization_type': membership['organization_type'],
+          if (membership['organization_role'] != null) 'organization_role': membership['organization_role'],
+        });
+      }
       final permission = membership['role'] ?? membership['membership_role'];
       if (membershipPermissionRole == null && permission is String && permission.trim().isNotEmpty) {
         membershipPermissionRole = permission;
@@ -66,7 +92,7 @@ class CurrentUser {
       }
     }
     if (membershipRole == null) {
-      for (final organization in rawOrganizations.whereType<Map<String, dynamic>>()) {
+      for (final organization in organizationObjects) {
         final nested = organization['organization'] is Map<String, dynamic> ? organization['organization'] as Map<String, dynamic> : const <String, dynamic>{};
         final permission = organization['role'] ?? organization['membership_role'];
         if (membershipPermissionRole == null && permission is String && permission.trim().isNotEmpty) {
@@ -89,7 +115,7 @@ class CurrentUser {
       }
     }
     if (membershipPermissionRole == null) {
-      for (final organization in rawOrganizations.whereType<Map<String, dynamic>>()) {
+      for (final organization in organizationObjects) {
         final permission = organization['role'] ?? organization['membership_role'];
         if (permission is String && permission.trim().isNotEmpty) {
           membershipPermissionRole = permission;
@@ -105,7 +131,7 @@ class CurrentUser {
       email: json['email'] as String?,
       role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? membershipPermissionRole ?? json['organization_type'] as String?,
       organizationRole: membershipRole,
-      organizations: rawOrganizations.whereType<Map<String, dynamic>>().map(OrganizationSummary.fromJson).toList(growable: false),
+      organizations: organizationObjects.map(OrganizationSummary.fromJson).toList(growable: false),
     );
   }
 }
