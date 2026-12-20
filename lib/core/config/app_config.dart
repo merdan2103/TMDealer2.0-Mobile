@@ -8,6 +8,6 @@ class AppConfig {
 
   static const development = AppConfig(
     environment: AppEnvironment.development,
-    baseUrl: String.fromEnvironment('TMDEALER_API_BASE_URL', defaultValue: 'http://localhost:8000/api'),
+    baseUrl: String.fromEnvironment('TMDEALER_API_BASE_URL', defaultValue: 'https://tmdealer.nstruebel.com/api'),
   );
 }

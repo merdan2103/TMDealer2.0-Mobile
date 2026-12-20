@@ -1,4 +1,6 @@
-enum ApiErrorKind { unauthorized, forbidden, validation, conflict, rateLimited, unavailable, unknown }
+import 'dart:async';
+
+enum ApiErrorKind { network, timeout, unauthorized, forbidden, notFound, validation, conflict, rateLimited, unavailable, unknown }
 
 class ApiError implements Exception {
   const ApiError({required this.kind, required this.message, this.statusCode, this.fieldErrors = const {}});
@@ -12,6 +14,7 @@ class ApiError implements Exception {
         kind: switch (statusCode) {
           401 => ApiErrorKind.unauthorized,
           403 => ApiErrorKind.forbidden,
+          404 => ApiErrorKind.notFound,
           400 || 422 => ApiErrorKind.validation,
           409 => ApiErrorKind.conflict,
           429 => ApiErrorKind.rateLimited,
@@ -20,6 +23,11 @@ class ApiError implements Exception {
         },
         statusCode: statusCode,
         message: message ?? 'API request failed',
+      );
+
+  factory ApiError.fromTransport(Object error) => ApiError(
+        kind: error is TimeoutException ? ApiErrorKind.timeout : ApiErrorKind.network,
+        message: error.toString(),
       );
 
   @override

@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/presentation/auth_text.dart';
+import '../../history/data/history_repository.dart';
+import '../../packaging/data/packaging_repository.dart';
+import '../../products/data/product_repository.dart';
+import '../../qr/data/qr_repository.dart';
+import '../../qr/domain/qr_input.dart';
+import '../../sales/data/sales_repository.dart';
+import '../../transfers/data/transfer_repository.dart';
+import '../../warehouse/data/warehouse_repository.dart';
+import '../domain/workspace_models.dart';
+
+List<Map<String, dynamic>> rowsFrom(Map<String, dynamic> response) {
+  final value = response['results'] ?? response['items'] ?? response['data'] ?? response;
+  if (value is List) return value.whereType<Map<String, dynamic>>().toList(growable: false);
+  if (value is Map<String, dynamic>) return [value];
+  return const [];
+}
+
+class OperationPage extends StatelessWidget {
+  const OperationPage({super.key, required this.section, required this.onLogout});
+  final WorkspaceSection section;
+  final VoidCallback onLogout;
+  @override
+  Widget build(BuildContext context) => switch (section) {
+        WorkspaceSection.products => const ProductsPage(),
+        WorkspaceSection.warehouse || WorkspaceSection.overview => const WarehousePage(),
+        WorkspaceSection.packaging => const PackagingPage(),
+        WorkspaceSection.transfers => const TransfersPage(),
+        WorkspaceSection.sales => const SalesPage(),
+        WorkspaceSection.history => const HistoryPage(),
+        WorkspaceSection.scan => const BuyerQrPage(),
+        _ => const SizedBox.shrink(),
+      };
+}
+
+class ProductsPage extends ConsumerStatefulWidget {
+  const ProductsPage({super.key});
+  @override
+  ConsumerState<ProductsPage> createState() => _ProductsPageState();
+}
+
+class _ProductsPageState extends ConsumerState<ProductsPage> {
+  late Future<Map<String, dynamic>> _future;
+  @override
+  void initState() { super.initState(); _reload(); }
+  void _reload() => _future = ref.read(productRepositoryProvider).list();
+
+  @override
+  Widget build(BuildContext context) => _DataFrame(
+        title: AuthText.value(context, 'products'),
+        future: _future,
+        onRetry: () => setState(_reload),
+        action: FloatingActionButton(onPressed: () => _edit(context), child: const Icon(Icons.add)),
+        builder: (items) => ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, index) => Card(child: ListTile(
+            title: Text('${items[index]['name'] ?? items[index]['title'] ?? 'Product ${index + 1}'}'),
+            subtitle: Text('${items[index]['category_name'] ?? items[index]['category'] ?? ''}'),
+            trailing: IconButton(icon: const Icon(Icons.edit), onPressed: () => _edit(context, items[index])),
+          )),
+        ),
+      );
+
+  Future<void> _edit(BuildContext context, [Map<String, dynamic>? product]) async {
+    final name = TextEditingController(text: product?['name'] as String? ?? '');
+    final description = TextEditingController(text: product?['description'] as String? ?? '');
+    final result = await showDialog<bool>(context: context, builder: (_) => AlertDialog(
+          title: Text(product == null ? 'Создать товар' : 'Изменить товар'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')), TextField(controller: description, decoration: const InputDecoration(labelText: 'Описание'))]),
+          actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Сохранить'))],
+        ));
+    if (result != true || name.text.trim().isEmpty) return;
+    final body = {'name': name.text.trim(), 'description': description.text.trim()};
+    final repo = ref.read(productRepositoryProvider);
+    if (product?['id'] is num) {
+      await repo.update((product!['id'] as num).toInt(), body, idempotencyKey: _key());
+    } else {
+      await repo.create(body, idempotencyKey: _key());
+    }
+    if (mounted) setState(_reload);
+  }
+}
+
+class WarehousePage extends ConsumerWidget {
+  const WarehousePage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => FutureBuilder<Map<String, dynamic>>(
+        future: ref.read(warehouseRepositoryProvider).summary(language: Localizations.localeOf(context).languageCode),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return _ErrorView(error: snapshot.error!, onRetry: () => ref.invalidate(warehouseRepositoryProvider));
+          final rows = rowsFrom(snapshot.data ?? const {});
+          return ListView(padding: const EdgeInsets.all(16), children: [Text(AuthText.value(context, 'warehouse'), style: Theme.of(context).textTheme.headlineSmall), ...rows.map((row) => Card(child: ListTile(title: Text('${row['product_name'] ?? row['name'] ?? 'Товар'}'), subtitle: Text('free: ${row['free'] ?? row['available'] ?? row['quantity'] ?? 0}  packed: ${row['packed'] ?? 0}  reserved: ${row['reserved'] ?? 0}'))))]);
+        },
+      );
+}
+
+class PackagingPage extends ConsumerStatefulWidget {
+  const PackagingPage({super.key});
+  @override
+  ConsumerState<PackagingPage> createState() => _PackagingPageState();
+}
+
+class _PackagingPageState extends ConsumerState<PackagingPage> {
+  late Future<Map<String, dynamic>> _future;
+  @override
+  void initState() { super.initState(); _reload(); }
+  void _reload() => _future = ref.read(packagingRepositoryProvider).instances();
+  @override
+  Widget build(BuildContext context) => _DataFrame(title: AuthText.value(context, 'packaging'), future: _future, onRetry: () => setState(_reload), action: FloatingActionButton(onPressed: _create, child: const Icon(Icons.add)), builder: (items) => ListView.builder(padding: const EdgeInsets.all(16), itemCount: items.length, itemBuilder: (_, index) {
+        final item = items[index];
+        final id = (item['id'] as num?)?.toInt();
+        return Card(child: ListTile(title: Text('${item['name'] ?? item['token'] ?? 'Упаковка'}'), subtitle: Text('${item['status'] ?? ''}  quantity: ${item['quantity'] ?? 0}'), trailing: id == null ? null : PopupMenuButton<String>(onSelected: (operation) => _operate(id, operation), itemBuilder: (_) => const [PopupMenuItem(value: 'open', child: Text('Вскрыть')), PopupMenuItem(value: 'aggregate', child: Text('Объединить')), PopupMenuItem(value: 'split', child: Text('Разделить'))])));
+      }));
+  Future<void> _create() async {
+    await ref.read(packagingRepositoryProvider).create({'quantity': 1}, idempotencyKey: _key());
+    if (mounted) setState(_reload);
+  }
+  Future<void> _operate(int id, String operation) async {
+    final repo = ref.read(packagingRepositoryProvider);
+    if (operation == 'open') await repo.open(id, idempotencyKey: _key());
+    if (operation == 'aggregate') await repo.aggregate(id, const {}, idempotencyKey: _key());
+    if (operation == 'split') await repo.split(id, const {}, idempotencyKey: _key());
+    if (mounted) setState(_reload);
+  }
+}
+
+class TransfersPage extends ConsumerStatefulWidget {
+  const TransfersPage({super.key});
+  @override
+  ConsumerState<TransfersPage> createState() => _TransfersPageState();
+}
+
+class _TransfersPageState extends ConsumerState<TransfersPage> {
+  final recipient = TextEditingController();
+  final qr = TextEditingController();
+  late Future<Map<String, dynamic>> _future;
+  @override
+  void initState() { super.initState(); _reload(); }
+  void _reload() => _future = ref.read(transferRepositoryProvider).list();
+  @override
+  void dispose() { recipient.dispose(); qr.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => _DataFrame(title: AuthText.value(context, 'transfers'), future: _future, onRetry: () => setState(_reload), action: FloatingActionButton(onPressed: _create, child: const Icon(Icons.send)), builder: (items) => ListView.builder(padding: const EdgeInsets.all(16), itemCount: items.length, itemBuilder: (_, i) => Card(child: ListTile(title: Text('${items[i]['operation_id'] ?? items[i]['id'] ?? 'Передача'}'), subtitle: Text('${items[i]['status'] ?? 'accepted'}')))));
+  Future<void> _create() async {
+    await showDialog<void>(context: context, builder: (_) => AlertDialog(title: const Text('Новая передача'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: recipient, decoration: const InputDecoration(labelText: 'ID получателя')), TextField(controller: qr, decoration: const InputDecoration(labelText: 'QR-коды'))]), actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')), FilledButton(onPressed: () async { await ref.read(transferRepositoryProvider).create({'recipient_organization_id': int.tryParse(recipient.text), 'qr_tokens': qr.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()}, idempotencyKey: _key()); if (mounted) Navigator.pop(context); if (mounted) setState(_reload); }, child: const Text('Передать'))]));
+  }
+}
+
+class SalesPage extends ConsumerStatefulWidget {
+  const SalesPage({super.key});
+  @override
+  ConsumerState<SalesPage> createState() => _SalesPageState();
+}
+
+class _SalesPageState extends ConsumerState<SalesPage> {
+  final token = TextEditingController();
+  Map<String, dynamic>? scanned;
+  @override
+  void dispose() { token.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [Text(AuthText.value(context, 'sales'), style: Theme.of(context).textTheme.headlineSmall), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: _scan, child: const Text('Проверить')), if (scanned != null) ...[Card(child: ListTile(title: Text('${scanned!['product_name'] ?? scanned!['name'] ?? 'Товар'}'), subtitle: Text('${scanned!['status'] ?? ''}'))), FilledButton(onPressed: _sell, child: const Text('Продать'))]]);
+  Future<void> _scan() async { if (token.text.trim().isEmpty) return; final value = await ref.read(salesRepositoryProvider).scan(token.text.trim()); if (mounted) setState(() => scanned = value); }
+  Future<void> _sell() async { await ref.read(salesRepositoryProvider).create({'token': token.text.trim(), 'kind': 'item', 'anonymous': true}, idempotencyKey: _key()); if (mounted) setState(() => scanned = null); }
+}
+
+class HistoryPage extends ConsumerWidget {
+  const HistoryPage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) { final now = DateTime.now(); final from = now.subtract(const Duration(days: 30)); final format = (DateTime value) => '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}'; return FutureBuilder<Map<String, dynamic>>(future: ref.read(historyRepositoryProvider).list(from: format(from), to: format(now)), builder: (context, snapshot) { if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return _ErrorView(error: snapshot.error!, onRetry: () => ref.invalidate(historyRepositoryProvider)); final rows = rowsFrom(snapshot.data ?? const {}); return ListView.builder(padding: const EdgeInsets.all(16), itemCount: rows.length, itemBuilder: (_, i) => Card(child: ListTile(title: Text('${rows[i]['operation'] ?? rows[i]['event'] ?? 'Операция'}'), subtitle: Text('${rows[i]['created_at'] ?? rows[i]['date'] ?? ''}')))); }); }
+}
+
+class BuyerQrPage extends ConsumerStatefulWidget {
+  const BuyerQrPage({super.key});
+  @override
+  ConsumerState<BuyerQrPage> createState() => _BuyerQrPageState();
+}
+
+class _BuyerQrPageState extends ConsumerState<BuyerQrPage> {
+  final adapter = DeviceQrInputAdapter();
+  final token = TextEditingController();
+  Map<String, dynamic>? result;
+  @override
+  void dispose() { adapter.dispose(); token.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () async { final value = await adapter.scanCamera(context); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () async { final value = await adapter.pickImageFile(); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
+  Future<void> _lookup(String value) async { if (value.isEmpty) return; final valueResult = await ref.read(qrRepositoryProvider).lookup(value); if (mounted) setState(() => result = valueResult); }
+}
+
+String _key() => '${DateTime.now().microsecondsSinceEpoch}';
+
+final productRepositoryProvider = Provider<ProductRepository>((ref) => ProductRepository(ref.watch(apiClientProvider)));
+final warehouseRepositoryProvider = Provider<WarehouseRepository>((ref) => WarehouseRepository(ref.watch(apiClientProvider)));
+final packagingRepositoryProvider = Provider<PackagingRepository>((ref) => PackagingRepository(ref.watch(apiClientProvider)));
+final transferRepositoryProvider = Provider<TransferRepository>((ref) => TransferRepository(ref.watch(apiClientProvider)));
+final salesRepositoryProvider = Provider<SalesRepository>((ref) => SalesRepository(ref.watch(apiClientProvider)));
+final historyRepositoryProvider = Provider<HistoryRepository>((ref) => HistoryRepository(ref.watch(apiClientProvider)));
+final qrRepositoryProvider = Provider<QrRepository>((ref) => QrRepository(ref.watch(apiClientProvider)));
+
+class _DataFrame extends StatelessWidget {
+  const _DataFrame({required this.title, required this.future, required this.onRetry, required this.builder, this.action});
+  final String title;
+  final Future<Map<String, dynamic>> future;
+  final VoidCallback onRetry;
+  final Widget Function(List<Map<String, dynamic>>) builder;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)), body: FutureBuilder<Map<String, dynamic>>(future: future, builder: (context, snapshot) { if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return _ErrorView(error: snapshot.error!, onRetry: onRetry); return builder(rowsFrom(snapshot.data ?? const {})); }), floatingActionButton: action);
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(AuthText.error(context, error)), FilledButton(onPressed: onRetry, child: Text(AuthText.value(context, 'retry')))]));
+}

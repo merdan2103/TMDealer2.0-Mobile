@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/auth_models.dart';
+import '../../auth/presentation/auth_text.dart';
+import '../../profile/presentation/profile_page.dart';
+import '../domain/workspace_models.dart';
+import 'operation_pages.dart';
+
+class WorkspacePage extends ConsumerStatefulWidget {
+  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged});
+  final CurrentUser user;
+  final ValueChanged<Locale> onLocaleChanged;
+  @override
+  ConsumerState<WorkspacePage> createState() => _WorkspacePageState();
+}
+
+class _WorkspacePageState extends ConsumerState<WorkspacePage> {
+  late final List<WorkspaceItem> _sections = sectionsFor(roleForUser(widget.user));
+  WorkspaceSection _selected = WorkspaceSection.overview;
+  WorkspaceItem get _item => _sections.firstWhere((item) => item.section == _selected, orElse: () => _sections.first);
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AuthText.value(context, _item.title)),
+        actions: [
+          PopupMenuButton<Locale>(
+            onSelected: widget.onLocaleChanged,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: Locale('ru'), child: Text('Русский')),
+              PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')),
+              PopupMenuItem(value: Locale('en'), child: Text('English')),
+            ],
+          ),
+        ],
+      ),
+      drawer: wide ? null : _WorkspaceDrawer(sections: _sections, selected: _selected, onSelected: _select),
+      body: wide
+          ? Row(children: [SizedBox(width: 240, child: _WorkspaceNavigation(sections: _sections, selected: _selected, onSelected: _select)), Expanded(child: content)])
+          : content,
+    );
+  }
+
+  void _select(WorkspaceSection section) {
+    Navigator.of(context).maybePop();
+    setState(() => _selected = section);
+  }
+}
+
+class _WorkspaceNavigation extends StatelessWidget {
+  const _WorkspaceNavigation({required this.sections, required this.selected, required this.onSelected});
+  final List<WorkspaceItem> sections;
+  final WorkspaceSection selected;
+  final ValueChanged<WorkspaceSection> onSelected;
+  @override
+  Widget build(BuildContext context) => NavigationRail(
+        selectedIndex: sections.indexWhere((item) => item.section == selected),
+        onDestinationSelected: (index) => onSelected(sections[index].section),
+        labelType: NavigationRailLabelType.all,
+        destinations: sections.map((item) => NavigationRailDestination(icon: const Icon(Icons.circle_outlined), selectedIcon: const Icon(Icons.circle), label: Text(AuthText.value(context, item.title)))).toList(),
+      );
+}
+
+class _WorkspaceDrawer extends StatelessWidget {
+  const _WorkspaceDrawer({required this.sections, required this.selected, required this.onSelected});
+  final List<WorkspaceItem> sections;
+  final WorkspaceSection selected;
+  final ValueChanged<WorkspaceSection> onSelected;
+  @override
+  Widget build(BuildContext context) => Drawer(child: ListView(children: sections.map((item) => ListTile(selected: item.section == selected, title: Text(AuthText.value(context, item.title)), onTap: () => onSelected(item.section))).toList());
+}
+
+class _WorkspaceContent extends ConsumerWidget {
+  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged});
+  final WorkspaceItem item;
+  final CurrentUser user;
+  final VoidCallback onLogout;
+  final ValueChanged<Locale> onLocaleChanged;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged);
+    return OperationPage(section: item.section, onLogout: onLogout);
+  }
+}

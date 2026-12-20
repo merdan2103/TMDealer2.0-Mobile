@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_models.dart';
 import 'auth_text.dart';
+import '../../workspace/presentation/workspace_page.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key, required this.onLocaleChanged});
@@ -15,7 +16,7 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(authControllerProvider);
     if (state.status == AuthStatus.restoring) return const Center(child: CircularProgressIndicator());
-    if (state.status == AuthStatus.authenticated && state.user != null) return ProfilePage(user: state.user!, onLocaleChanged: onLocaleChanged);
+    if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged);
     if (state.status == AuthStatus.otpRequested) return OtpPage(onLocaleChanged: onLocaleChanged);
     return PhonePage(onLocaleChanged: onLocaleChanged, error: state.error);
   }

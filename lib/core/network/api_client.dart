@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -7,21 +9,21 @@ import '../errors/api_error.dart';
 typedef HttpTransport = Future<http.Response> Function(http.Request request);
 
 class ApiClient {
-  ApiClient({required this.baseUrl, HttpTransport? transport})
+  ApiClient({required this.baseUrl, HttpTransport? transport, this.timeout = const Duration(seconds: 20)})
       : _client = http.Client(),
         _transport = transport;
 
   final String baseUrl;
   final http.Client _client;
   final HttpTransport? _transport;
+  final Duration timeout;
   String? _token;
 
   void setToken(String? token) => _token = token;
 
   Future<Map<String, dynamic>> get(String path) async {
     final request = http.Request('GET', Uri.parse('$baseUrl$path'));
-    final response = await _send(request);
-    return _decode(response);
+    return _decode(await _send(request));
   }
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
@@ -29,14 +31,27 @@ class ApiClient {
       ..headers['content-type'] = 'application/json'
       ..body = jsonEncode(body);
     if (idempotencyKey != null) request.headers['Idempotency-Key'] = idempotencyKey;
-    final response = await _send(request);
-    return _decode(response);
+    return _decode(await _send(request));
+  }
+
+  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
+    final request = http.Request('PATCH', Uri.parse('$baseUrl$path'))
+      ..headers['content-type'] = 'application/json'
+      ..body = jsonEncode(body);
+    if (idempotencyKey != null) request.headers['Idempotency-Key'] = idempotencyKey;
+    return _decode(await _send(request));
   }
 
   Future<http.Response> _send(http.Request request) {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
-    if (_transport != null) return _transport!(request);
-    return _client.send(request).then(http.Response.fromStream);
+    final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
+    return future.timeout(timeout).catchError((Object error) {
+      if (error is ApiError) throw error;
+      if (error is TimeoutException || error is SocketException || error is http.ClientException) {
+        throw ApiError.fromTransport(error);
+      }
+      throw error;
+    });
   }
 
   Map<String, dynamic> _decode(http.Response response) {
