@@ -51,6 +51,7 @@ class _Shell extends StatelessWidget {
           ),
         ),
       );
+}
 
 class _PlaceholderPage extends StatelessWidget {
   const _PlaceholderPage();
