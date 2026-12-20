@@ -85,6 +85,8 @@ class AuthText {
       'lookup': {'ru': 'Проверить QR', 'tk': 'QR barla', 'en': 'Check QR'},
       'unknownQr': {'ru': 'QR-код не зарегистрирован.', 'tk': 'QR kod hasaba alynmandyr.', 'en': 'QR code is not registered.'},
       'newPackaging': {'ru': 'Новая упаковка', 'tk': 'Täze gap', 'en': 'New package'},
+      'capacity': {'ru': 'Вместимость', 'tk': 'Sygyjylyk', 'en': 'Capacity'},
+      'sentPackages': {'ru': 'Переданные упаковки', 'tk': 'Geçirilen gaplar', 'en': 'Sent packages'},
       'packagingType': {'ru': 'Тип упаковки', 'tk': 'Gapyň görnüşi', 'en': 'Package type'},
       'open': {'ru': 'Вскрыть', 'tk': 'Aç', 'en': 'Open'},
       'aggregate': {'ru': 'Объединить', 'tk': 'Birleşdir', 'en': 'Combine'},

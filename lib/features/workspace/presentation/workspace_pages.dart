@@ -273,3 +273,214 @@ class MobileErrorView extends StatelessWidget {
   ]));
 }
 class MobileErrorMessage extends StatelessWidget { const MobileErrorMessage({super.key, required this.error}); final Object error; @override Widget build(BuildContext context) => Text(AuthText.error(context, error), style: TextStyle(color: Theme.of(context).colorScheme.error)); }
+
+/// Mobile equivalent of the web PackagingPanel. It uses the grouped endpoint
+/// so capacity, nested children and sent shipment history stay identical to web.
+class FullPackagingParityPage extends ConsumerStatefulWidget {
+  const FullPackagingParityPage({super.key, required this.organizationId});
+  final int? organizationId;
+  @override
+  ConsumerState<FullPackagingParityPage> createState() => _FullPackagingParityPageState();
+}
+
+class _FullPackagingParityPageState extends ConsumerState<FullPackagingParityPage> {
+  List<Map<String, dynamic>> groups = const [];
+  List<Map<String, dynamic>> sent = const [];
+  List<Map<String, dynamic>> products = const [];
+  List<Map<String, dynamic>> types = const [];
+  final selected = <int>{};
+  Object? error;
+  bool loading = true;
+  bool _started = false;
+
+  @override
+  void initState() { super.initState(); }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final packaging = ref.read(fullPackagingRepositoryProvider);
+      final values = await Future.wait<dynamic>([
+        packaging.groups(language: Localizations.localeOf(context).languageCode),
+        packaging.types(),
+        ref.read(fullProductRepositoryProvider).list(),
+      ]);
+      final groupResponse = values[0] as Map<String, dynamic>;
+      if (mounted) setState(() {
+        groups = (groupResponse['stock'] as List<dynamic>?)?.whereType<Map<String, dynamic>>().toList(growable: false) ?? const [];
+        sent = (groupResponse['sent'] as List<dynamic>?)?.whereType<Map<String, dynamic>>().toList(growable: false) ?? const [];
+        types = values[1] as List<Map<String, dynamic>>;
+        products = values[2] as List<Map<String, dynamic>>;
+        selected.clear();
+        loading = false;
+      });
+    } catch (value) {
+      if (mounted) setState(() { error = value; loading = false; });
+    }
+  }
+
+  Future<void> create() async {
+    if (widget.organizationId == null) return;
+    final value = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => PackagingParityCreateDialog(products: products, types: types),
+    );
+    if (value == null) return;
+    try {
+      await ref.read(fullPackagingRepositoryProvider).create({...value, 'organization_id': widget.organizationId}, idempotencyKey: mobileKey());
+      await load();
+    } catch (value) { if (mounted) setState(() => error = value); }
+  }
+
+  Future<void> operate(int id, String operation, [List<int> childIds = const []]) async {
+    try {
+      final repository = ref.read(fullPackagingRepositoryProvider);
+      if (operation == 'open') await repository.open(id, idempotencyKey: mobileKey());
+      if (operation == 'aggregate') await repository.aggregate(id, {'child_ids': childIds}, idempotencyKey: mobileKey());
+      if (operation == 'split') await repository.split(id, {'child_ids': childIds}, idempotencyKey: mobileKey());
+      await load();
+    } catch (value) { if (mounted) setState(() => error = value); }
+  }
+
+  Future<void> repack() async {
+    if (widget.organizationId == null || selected.isEmpty) return;
+    final value = await showDialog<Map<String, int>>(
+      context: context,
+      builder: (_) => PackagingParityRepackDialog(products: products, types: types),
+    );
+    if (value == null) return;
+    try {
+      await ref.read(fullPackagingRepositoryProvider).repack({
+        ...value,
+        'organization_id': widget.organizationId,
+        'source_ids': selected.toList(growable: false),
+      }, idempotencyKey: mobileKey());
+      await load();
+    } catch (value) { if (mounted) setState(() => error = value); }
+  }
+
+  Future<void> showQr(String token) async {
+    try {
+      final bytes = await ref.read(fullPackagingRepositoryProvider).qrImage(token);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (_) => AlertDialog(content: Image.memory(Uint8List.fromList(bytes)), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'close')))]));
+    } catch (value) { if (mounted) setState(() => error = value); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    if (error != null && groups.isEmpty && sent.isEmpty) return MobileErrorView(error: error!, onRetry: load);
+    return RefreshIndicator(
+      onRefresh: load,
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        Row(children: [Expanded(child: Text(AuthText.value(context, 'packaging'), style: Theme.of(context).textTheme.headlineSmall)), IconButton(onPressed: create, icon: const Icon(Icons.add), tooltip: AuthText.value(context, 'create'))]),
+        if (error != null) MobileErrorMessage(error: error!),
+        ...groups.map((group) {
+          final items = (group['items'] as List<dynamic>?)?.whereType<Map<String, dynamic>>().toList(growable: false) ?? const <Map<String, dynamic>>[];
+          return Card(child: ExpansionTile(title: Text('${mobileText(group['product'], AuthText.value(context, 'productName'))} · ${mobileText(group['type'])}'), subtitle: Text('${AuthText.value(context, 'quantity')}: ${group['capacity'] ?? 0} × ${items.length}'), children: items.map((item) { final id = mobileInt(item['id']); final children = (item['children'] as List<dynamic>?)?.whereType<Map<String, dynamic>>().map((value) => mobileInt(value['id'])).whereType<int>().toList() ?? const <int>[]; return ListTile(leading: Checkbox(value: id != null && selected.contains(id), onChanged: id == null ? null : (value) => setState(() { if (value == true) selected.add(id); else selected.remove(id); })), title: Text('#${id ?? ''}'), subtitle: Text('${mobileText(item['status'])} · ${AuthText.value(context, 'quantity')}: ${group['capacity'] ?? 0}'), trailing: Wrap(children: [IconButton(onPressed: mobileText(item['token']).isEmpty ? null : () => showQr(mobileText(item['token'])), icon: const Icon(Icons.qr_code)), if (item['status'] == 'sealed') IconButton(onPressed: id == null ? null : () => operate(id, 'open'), icon: const Icon(Icons.lock_open))]), onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(AuthText.value(context, 'contents')), content: Text('${AuthText.value(context, 'quantity')}: ${item['content_count'] ?? group['capacity'] ?? 0}\n${AuthText.value(context, 'packaging')}: ${children.length}'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'close')))]))); }).toList());
+        }),
+        if (selected.isNotEmpty) Wrap(spacing: 8, children: [FilledButton(onPressed: selected.length > 1 ? () => operate(selected.first, 'aggregate', selected.skip(1).toList()) : null, child: Text(AuthText.value(context, 'aggregate'))), OutlinedButton(onPressed: repack, child: Text(AuthText.value(context, 'repack')))]),
+        if (sent.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(AuthText.value(context, 'sentPackages'), style: Theme.of(context).textTheme.titleLarge),
+          ...sent.map((shipment) => ListTile(title: Text('${shipment['product'] ?? ''} · ${shipment['recipient'] ?? ''}'), subtitle: Text('${shipment['reference'] ?? ''} · ${shipment['date'] ?? ''}'))),
+        ],
+        if (groups.isEmpty && sent.isEmpty) Text(AuthText.value(context, 'empty')),
+      ]),
+    );
+  }
+}
+
+class PackagingParityCreateDialog extends StatefulWidget {
+  const PackagingParityCreateDialog({super.key, required this.products, required this.types});
+  final List<Map<String, dynamic>> products;
+  final List<Map<String, dynamic>> types;
+  @override State<PackagingParityCreateDialog> createState() => _PackagingParityCreateDialogState();
+}
+
+class _PackagingParityCreateDialogState extends State<PackagingParityCreateDialog> {
+  String product = '';
+  String type = '';
+  final count = TextEditingController(text: '1');
+  final capacity = TextEditingController();
+  @override void dispose() { count.dispose(); capacity.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => AlertDialog(title: Text(AuthText.value(context, 'newPackaging')), content: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(value: product.isEmpty ? null : product, items: widget.products.map((row) => DropdownMenuItem(value: mobileText(row['id']), child: Text(mobileText(row['name'])))).toList(), onChanged: (value) => setState(() => product = value ?? ''), decoration: InputDecoration(labelText: AuthText.value(context, 'productName'))), DropdownButtonFormField<String>(value: type.isEmpty ? null : type, items: widget.types.map((row) => DropdownMenuItem(value: mobileText(row['id']), child: Text('${row['name'] ?? ''} · ${row['capacity'] ?? 1}'))).toList(), onChanged: (value) => setState(() => type = value ?? ''), decoration: InputDecoration(labelText: AuthText.value(context, 'packagingType'))), TextField(controller: capacity, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AuthText.value(context, 'capacity'))), TextField(controller: count, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AuthText.value(context, 'quantity')))]), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'cancel'))), FilledButton(onPressed: product.isEmpty || type.isEmpty ? null : () { final amount = int.tryParse(count.text); if (amount == null || amount < 1) return; Navigator.pop(context, {'product_id': int.parse(product), 'packaging_id': int.parse(type), 'count': amount, if (capacity.text.trim().isNotEmpty) 'capacity': int.parse(capacity.text)}); }, child: Text(AuthText.value(context, 'create')))]);
+}
+
+class PackagingParityRepackDialog extends StatefulWidget {
+  const PackagingParityRepackDialog({super.key, required this.products, required this.types});
+  final List<Map<String, dynamic>> products;
+  final List<Map<String, dynamic>> types;
+  @override State<PackagingParityRepackDialog> createState() => _PackagingParityRepackDialogState();
+}
+
+class FullHistoryParityPage extends ConsumerStatefulWidget {
+  const FullHistoryParityPage({super.key});
+  @override ConsumerState<FullHistoryParityPage> createState() => _FullHistoryParityPageState();
+}
+
+class _FullHistoryParityPageState extends ConsumerState<FullHistoryParityPage> {
+  List<Map<String, dynamic>> rows = const [];
+  List<Map<String, dynamic>> visible = const [];
+  final from = TextEditingController();
+  final to = TextEditingController();
+  String operation = '';
+  String product = '';
+  String category = '';
+  String subcategory = '';
+  String status = '';
+  Object? error;
+  bool loading = true;
+
+  @override
+  void initState() { super.initState(); load(); }
+  @override
+  void dispose() { from.dispose(); to.dispose(); super.dispose(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final response = await ref.read(fullHistoryRepositoryProvider).list(from: from.text, to: to.text);
+      final value = workspaceRowsFrom(response);
+      if (mounted) setState(() { rows = value; visible = _filter(value); loading = false; });
+    } catch (value) { if (mounted) setState(() { error = value; loading = false; }); }
+  }
+
+  List<Map<String, dynamic>> _filter(Iterable<Map<String, dynamic>> value) => filterHistory(value, HistoryFilter(from: from.text, to: to.text, operation: operation, product: product, category: category, subcategory: subcategory, status: status));
+  void apply() => setState(() => visible = _filter(rows));
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    if (error != null && rows.isEmpty) return MobileErrorView(error: error!, onRetry: load);
+    final operations = rows.map(historyActionKey).toSet().toList();
+    final products = rows.map((row) => mobileText(row['product'])).where((value) => value.isNotEmpty).toSet().toList();
+    final categories = rows.map((row) => mobileText(row['category'])).where((value) => value.isNotEmpty).toSet().toList();
+    final subcategories = rows.map((row) => mobileText(row['subcategory'])).where((value) => value.isNotEmpty).toSet().toList();
+    final statuses = rows.map((row) => mobileText(row['status'])).where((value) => value.isNotEmpty).toSet().toList();
+    DropdownButton<String> dropdown(String value, List<String> values, String label, ValueChanged<String?> changed) => DropdownButton<String>(value: value, items: [DropdownMenuItem(value: '', child: Text(AuthText.value(context, 'all'))), ...values.map((item) => DropdownMenuItem(value: item, child: Text(item)))], onChanged: changed, hint: Text(label));
+    return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(16), children: [
+      Text(AuthText.value(context, 'history'), style: Theme.of(context).textTheme.headlineSmall),
+      Row(children: [Expanded(child: TextField(controller: from, decoration: InputDecoration(labelText: AuthText.value(context, 'from')))), const SizedBox(width: 8), Expanded(child: TextField(controller: to, decoration: InputDecoration(labelText: AuthText.value(context, 'to'))))]),
+      Wrap(spacing: 8, children: [dropdown(operation, operations, AuthText.value(context, 'operation'), (value) { operation = value ?? ''; apply(); }), dropdown(product, products, AuthText.value(context, 'productName'), (value) { product = value ?? ''; apply(); }), dropdown(category, categories, AuthText.value(context, 'category'), (value) { category = value ?? ''; apply(); }), dropdown(subcategory, subcategories, AuthText.value(context, 'subcategory'), (value) { subcategory = value ?? ''; apply(); }), dropdown(status, statuses, AuthText.value(context, 'status'), (value) { status = value ?? ''; apply(); }), TextButton(onPressed: () { from.clear(); to.clear(); operation = ''; product = ''; category = ''; subcategory = ''; status = ''; load(); }, child: Text(AuthText.value(context, 'reset'))), FilledButton(onPressed: load, child: Text(AuthText.value(context, 'filter')))]),
+      if (error != null) MobileErrorMessage(error: error!),
+      if (visible.isEmpty) Text(AuthText.value(context, 'empty')),
+      ...visible.map((row) => Card(child: ListTile(title: Text(AuthText.operation(context, historyActionKey(row))), subtitle: Text('${mobileText(row['product'])} · ${mobileText(row['created_at'])}'), onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(AuthText.operation(context, historyActionKey(row))), content: SingleChildScrollView(child: Text(JsonEncoder.withIndent('  ').convert(row))), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'close')))]))))),
+    ]));
+  }
+}
+
+class _PackagingParityRepackDialogState extends State<PackagingParityRepackDialog> {
+  String product = '';
+  String type = '';
+  @override Widget build(BuildContext context) => AlertDialog(title: Text(AuthText.value(context, 'repack')), content: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(value: product.isEmpty ? null : product, items: widget.products.map((row) => DropdownMenuItem(value: mobileText(row['id']), child: Text(mobileText(row['name'])))).toList(), onChanged: (value) => setState(() => product = value ?? ''), decoration: InputDecoration(labelText: AuthText.value(context, 'productName'))), DropdownButtonFormField<String>(value: type.isEmpty ? null : type, items: widget.types.map((row) => DropdownMenuItem(value: mobileText(row['id']), child: Text(mobileText(row['name'])))).toList(), onChanged: (value) => setState(() => type = value ?? ''), decoration: InputDecoration(labelText: AuthText.value(context, 'packagingType')))]), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'cancel'))), FilledButton(onPressed: product.isEmpty || type.isEmpty ? null : () => Navigator.pop(context, {'product_id': int.parse(product), 'packaging_id': int.parse(type)}), child: Text(AuthText.value(context, 'repack')))]);
+}
