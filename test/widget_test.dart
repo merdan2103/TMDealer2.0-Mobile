@@ -35,7 +35,7 @@ class _FakeAuthController extends AuthController {
 }
 
 void main() {
-  testWidgets('TMDealer Mobile shell starts successfully', (tester) async {
+  Future<void> pumpApp(WidgetTester tester) async {
     final controller = _FakeAuthController();
     await tester.pumpWidget(
       ProviderScope(
@@ -44,10 +44,36 @@ void main() {
       ),
     );
     await tester.pump();
+  }
+
+  Future<void> selectLanguage(WidgetTester tester, String language) async {
+    await tester.tap(find.byType(PopupMenuButton<Locale>));
+    await tester.pump();
+    await tester.tap(find.text(language));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  }
+
+  testWidgets('TMDealer Mobile shell starts in Russian', (tester) async {
+    await pumpApp(tester);
 
     expect(find.text('Вход в TMDealer'), findsOneWidget);
     expect(find.text('Номер телефона'), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
+  });
+
+  testWidgets('language menu switches to Turkmen without localization exception', (tester) async {
+    await pumpApp(tester);
+    await selectLanguage(tester, 'Türkmençe');
+    expect(find.text('TMDealer-e giriş'), findsOneWidget);
+    expect(find.text('Telefon belgisi'), findsOneWidget);
+  });
+
+  testWidgets('language menu switches to English without localization exception', (tester) async {
+    await pumpApp(tester);
+    await selectLanguage(tester, 'English');
+    expect(find.text('Sign in to TMDealer'), findsOneWidget);
+    expect(find.text('Phone number'), findsOneWidget);
   });
 }
