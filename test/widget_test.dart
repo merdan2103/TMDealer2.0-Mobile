@@ -188,7 +188,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(transport.calls, 1);
+    await _pumpUntil(tester, () => transport.calls == 1);
 
     firstResponse.completeError(const SocketException('temporary network failure'));
     await _pumpUntil(tester, () => transport.calls == 2);
@@ -225,7 +225,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(transport.calls, 1);
+    await _pumpUntil(tester, () => transport.calls == 1);
 
     firstResponse.completeError(StateError('transport adapter failed'));
     await _pumpUntil(tester, () => transport.calls == 2);
@@ -259,7 +259,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(transport.calls, 1);
+    await _pumpUntil(tester, () => transport.calls == 1);
     firstResponse.complete(http.Response('{"error":"forbidden"}', 403));
     await _pumpUntil(tester, () => find.byType(MobileErrorView).evaluate().isNotEmpty);
 
