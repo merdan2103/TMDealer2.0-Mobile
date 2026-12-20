@@ -11,21 +11,7 @@ class ProfilePage extends ConsumerWidget {
   final ValueChanged<Locale> onLocaleChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(
-          title: Text(AuthText.value(context, 'profile')),
-          actions: [
-            PopupMenuButton<Locale>(
-              onSelected: onLocaleChanged,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: Locale('ru'), child: Text('Русский')),
-                PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')),
-                PopupMenuItem(value: Locale('en'), child: Text('English')),
-              ],
-            ),
-          ],
-        ),
-        body: ListView(
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
           padding: const EdgeInsets.all(24),
           children: [
             Text(user.displayName, style: Theme.of(context).textTheme.headlineSmall),
@@ -36,6 +22,5 @@ class ProfilePage extends ConsumerWidget {
             ...user.organizations.map((organization) => ListTile(title: Text(organization.name), subtitle: Text(organization.kind ?? ''))),
             OutlinedButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: Text(AuthText.value(context, 'logout'))),
           ],
-        ),
-      );
+        );
 }

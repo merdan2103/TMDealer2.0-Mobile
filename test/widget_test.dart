@@ -9,6 +9,7 @@ import 'package:tmdealer_mobile/core/storage/token_store.dart';
 import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
+import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
 
 class _FakeTokenStore implements TokenStore {
   @override
@@ -26,13 +27,13 @@ class _FakeTokenStore implements TokenStore {
 }
 
 class _FakeAuthController extends AuthController {
-  _FakeAuthController()
+  _FakeAuthController([AuthState? initialState])
       : super(
           AuthRepository(ApiClient(baseUrl: 'https://example.invalid')),
           _FakeTokenStore(),
           ApiClient(baseUrl: 'https://example.invalid'),
         ) {
-    state = const AuthState(status: AuthStatus.signedOut);
+    state = initialState ?? const AuthState(status: AuthStatus.signedOut);
   }
 }
 
@@ -94,5 +95,35 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Вход в TMDealer'), findsOneWidget);
+  });
+
+  testWidgets('manufacturer drawer contains role sections', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final user = const CurrentUser(
+      id: 1,
+      phone: '+99365000000',
+      role: 'manufacturer',
+      firstName: 'Ayna',
+      organizations: [OrganizationSummary(id: 1, name: 'Factory')],
+    );
+    final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authControllerProvider.overrideWith((ref) => controller)],
+        child: const TMDealerApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pump();
+
+    expect(find.text('Мои товары'), findsOneWidget);
+    expect(find.text('QR-коды'), findsOneWidget);
+    expect(find.text('Склад'), findsOneWidget);
+    expect(find.text('Упаковки'), findsOneWidget);
+    expect(find.text('Передачи'), findsOneWidget);
+    expect(find.text('История'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
