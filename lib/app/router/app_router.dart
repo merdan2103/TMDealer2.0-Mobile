@@ -3,17 +3,54 @@ import 'package:flutter/material.dart';
 class AppRouter {
   static const home = '/';
 
-  static Route<void> onGenerateRoute(RouteSettings settings) {
+  static Route<void> onGenerateRoute(
+    RouteSettings settings, {
+    required ValueChanged<Locale> onLocaleChanged,
+  }) {
     switch (settings.name) {
       case home:
       default:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const _PlaceholderPage(),
+          builder: (_) => _Shell(onLocaleChanged: onLocaleChanged),
         );
     }
   }
 }
+
+class _Shell extends StatelessWidget {
+  const _Shell({required this.onLocaleChanged});
+
+  final ValueChanged<Locale> onLocaleChanged;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('TMDealer 2.0'),
+          actions: [
+            PopupMenuButton<Locale>(
+              tooltip: 'Language',
+              onSelected: onLocaleChanged,
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: Locale('ru'), child: Text('Русский')),
+                PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')),
+                PopupMenuItem(value: Locale('en'), child: Text('English')),
+              ],
+            ),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) => Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth > 960 ? 960 : constraints.maxWidth,
+              ),
+              child: const _PlaceholderPage(),
+            ),
+          ),
+        ),
+      );
 
 class _PlaceholderPage extends StatelessWidget {
   const _PlaceholderPage();

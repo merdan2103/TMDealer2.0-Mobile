@@ -13,6 +13,6 @@ void main() {
       find.text('Технический каркас готов. Пользовательские экраны появятся после утверждения API-контракта.'),
       findsOneWidget,
     );
-    expect(find.text('Language'), findsOneWidget);
+    expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });
 }
