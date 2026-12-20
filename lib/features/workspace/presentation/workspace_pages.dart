@@ -134,7 +134,45 @@ class _ProductEditorState extends State<ProductEditor> {
 }
 
 class FullWarehousePage extends ConsumerStatefulWidget { const FullWarehousePage({super.key}); @override ConsumerState<FullWarehousePage> createState() => _FullWarehousePageState(); }
-class _FullWarehousePageState extends ConsumerState<FullWarehousePage> { List<Map<String, dynamic>> rows = []; String query = ''; Object? error; bool loading = true; @override void initState() { super.initState(); load(); } Future<void> load() async { try { final value = await ref.read(fullWarehouseRepositoryProvider).summary(language: Localizations.localeOf(context).languageCode); if (mounted) setState(() { rows = value; loading = false; error = null; }); } catch (value) { if (mounted) setState(() { error = value; loading = false; }); } } @override Widget build(BuildContext context) { if (loading) return const Center(child: CircularProgressIndicator()); if (error != null && rows.isEmpty) return MobileErrorView(error: error!, onRetry: load); final visible = rows.where((row) => '${row['name'] ?? ''} ${row['sku'] ?? ''} ${row['barcode'] ?? ''}'.toLowerCase().contains(query.toLowerCase())).toList(growable: false); return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AuthText.value(context, 'warehouse'), style: Theme.of(context).textTheme.headlineSmall), TextField(decoration: InputDecoration(labelText: AuthText.value(context, 'search')), onChanged: (value) => setState(() => query = value)), if (visible.isEmpty) Text(AuthText.value(context, 'empty')), ...visible.map((row) => Card(child: ListTile(onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(mobileText(row['name'])), content: Text('${AuthText.value(context, 'total')}: ${row['total'] ?? 0}\n${AuthText.value(context, 'free')}: ${row['available'] ?? 0}\n${AuthText.value(context, 'packed')}: ${row['packed'] ?? 0}\n${AuthText.value(context, 'reserved')}: ${row['reserved'] ?? 0}'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'close')))])), title: Text(mobileText(row['name'], AuthText.value(context, 'productName'))), subtitle: Text('${AuthText.value(context, 'free')}: ${row['available'] ?? 0} · ${AuthText.value(context, 'packed')}: ${row['packed'] ?? 0} · ${AuthText.value(context, 'reserved')}: ${row['reserved'] ?? 0}'))))])); } }
+class _FullWarehousePageState extends ConsumerState<FullWarehousePage> { List<Map<String, dynamic>> rows = []; String query = ''; Object? error; bool loading = true; Future<void>? _loadFuture; late final WarehouseInitialLoader _loader; @override void initState() { super.initState(); _loader = ref.read(warehouseInitialLoaderProvider); load(); } Future<void> load() {
+    final current = _loadFuture;
+    if (current != null) return current;
+    final operation = _runLoad();
+    late Future<void> guarded;
+    guarded = operation.whenComplete(() {
+      if (identical(_loadFuture, guarded)) _loadFuture = null;
+    });
+    _loadFuture = guarded;
+    return guarded;
+  }
+  Future<void> _runLoad() async {
+    if (!mounted) return;
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final value = await _loader.load(fetch: () {
+        if (!mounted) return const <Map<String, dynamic>>[];
+        final auth = ref.read(authControllerProvider);
+        final api = ref.read(apiClientProvider);
+        if (auth.status != AuthStatus.authenticated || auth.user == null || !api.hasToken) {
+          throw const ApiError(kind: ApiErrorKind.unauthorized, message: 'Authentication is not ready');
+        }
+        return ref.read(fullWarehouseRepositoryProvider).summary(language: Localizations.localeOf(context).languageCode);
+      });
+      if (mounted) setState(() {
+        rows = value;
+        loading = false;
+        error = null;
+      });
+    } catch (value) {
+      if (mounted) setState(() {
+        error = value;
+        loading = false;
+      });
+    }
+  } @override Widget build(BuildContext context) { if (loading) return const Center(child: CircularProgressIndicator()); if (error != null && rows.isEmpty) return MobileErrorView(error: error!, onRetry: load); final visible = rows.where((row) => '${row['name'] ?? ''} ${row['sku'] ?? ''} ${row['barcode'] ?? ''}'.toLowerCase().contains(query.toLowerCase())).toList(growable: false); return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(16), children: [Text(AuthText.value(context, 'warehouse'), style: Theme.of(context).textTheme.headlineSmall), TextField(decoration: InputDecoration(labelText: AuthText.value(context, 'search')), onChanged: (value) => setState(() => query = value)), if (visible.isEmpty) Text(AuthText.value(context, 'empty')), ...visible.map((row) => Card(child: ListTile(onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(mobileText(row['name'])), content: Text('${AuthText.value(context, 'total')}: ${row['total'] ?? 0}\n${AuthText.value(context, 'free')}: ${row['available'] ?? 0}\n${AuthText.value(context, 'packed')}: ${row['packed'] ?? 0}\n${AuthText.value(context, 'reserved')}: ${row['reserved'] ?? 0}'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(AuthText.value(context, 'close')))])), title: Text(mobileText(row['name'], AuthText.value(context, 'productName'))), subtitle: Text('${AuthText.value(context, 'free')}: ${row['available'] ?? 0} · ${AuthText.value(context, 'packed')}: ${row['packed'] ?? 0} · ${AuthText.value(context, 'reserved')}: ${row['reserved'] ?? 0}'))))])); } }
 
 class FullQrPage extends ConsumerStatefulWidget { const FullQrPage({super.key}); @override ConsumerState<FullQrPage> createState() => _FullQrPageState(); }
 class _FullQrPageState extends ConsumerState<FullQrPage> { final adapter = DeviceQrInputAdapter(); List<Map<String, dynamic>> requests = []; List<Map<String, dynamic>> products = []; Map<String, dynamic>? result; Object? error; String status = ''; String product = ''; int limit = 1000; @override void initState() { super.initState(); load(); } @override void dispose() { adapter.dispose(); super.dispose(); } Future<void> load() async { try { final values = await Future.wait([ref.read(fullQrRepositoryProvider).requests(), ref.read(fullQrRepositoryProvider).eligibleProducts(), ref.read(fullQrRepositoryProvider).limits()]); if (mounted) setState(() { requests = values[0] as List<Map<String, dynamic>>; products = values[1] as List<Map<String, dynamic>>; limit = mobileInt((values[2] as Map<String, dynamic>)['max_request_quantity']) ?? 1000; error = null; }); } catch (value) { if (mounted) setState(() => error = value); } } Future<void> requestQr() async { final value = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => QrRequestDialog(products: products, limit: limit)); if (value == null) return; try { await ref.read(fullQrRepositoryProvider).request(productId: value['product_id'] as int, quantity: value['quantity'] as int, note: mobileText(value['note']), idempotencyKey: mobileKey()); await load(); } catch (value) { if (mounted) setState(() => error = value); } } Future<void> lookup(String token) async { setState(() { result = null; error = null; }); try { final value = await ref.read(fullQrRepositoryProvider).lookup(token); if (mounted) setState(() => result = value); } catch (value) { if (mounted) setState(() => error = value); } } @override Widget build(BuildContext context) { final visible = requests.where((row) => (status.isEmpty || mobileText(row['status']) == status) && (product.isEmpty || mobileText((row['product'] as Map<String, dynamic>?)?['id']) == product)).toList(growable: false); return ListView(padding: const EdgeInsets.all(16), children: [Row(children: [Expanded(child: Text(AuthText.value(context, 'qrRequests'), style: Theme.of(context).textTheme.headlineSmall)), IconButton(onPressed: requestQr, icon: const Icon(Icons.add))]), Wrap(spacing: 8, children: [DropdownButton<String>(value: status, items: [DropdownMenuItem(value: '', child: Text(AuthText.value(context, 'all'))), ...requests.map((row) => DropdownMenuItem(value: mobileText(row['status']), child: Text(mobileText(row['status']))))], onChanged: (value) => setState(() => status = value ?? '')), DropdownButton<String>(value: product, items: [DropdownMenuItem(value: '', child: Text(AuthText.value(context, 'all'))), ...products.map((row) => DropdownMenuItem(value: mobileText(row['id']), child: Text(mobileText(row['name']))))], onChanged: (value) => setState(() => product = value ?? ''))]), if (error != null) MobileErrorMessage(error: error!), if (visible.isEmpty) Text(AuthText.value(context, 'empty')), ...visible.map((row) => Card(child: ListTile(title: Text(mobileText((row['product'] as Map<String, dynamic>?)?['name'], AuthText.value(context, 'productName'))), subtitle: Text('${AuthText.value(context, 'requested')}: ${row['requested_quantity'] ?? 0} · ${AuthText.value(context, 'issued')}: ${row['issued_quantity'] ?? 0} · ${mobileText(row['status'])}')))), const Divider(), Row(children: [Expanded(child: FilledButton.icon(onPressed: () async { final value = await adapter.scanCamera(context); if (value != null) await lookup(value); }, icon: const Icon(Icons.camera_alt), label: Text(AuthText.value(context, 'scan')))), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(onPressed: () async { final value = await adapter.pickImageFile(); if (value != null) await lookup(value); }, icon: const Icon(Icons.file_open), label: Text(AuthText.value(context, 'loadFile'))))]), if (result != null) Card(child: ListTile(title: Text(mobileText(result!['product_name'], AuthText.value(context, 'unknownQr'))), subtitle: Text(result!['authentic'] == true ? AuthText.value(context, 'available') : AuthText.value(context, 'unavailable'))))]); } }
@@ -164,6 +202,7 @@ class _FullBuyerPageState extends ConsumerState<FullBuyerPage> { final adapter =
 
 final fullProductRepositoryProvider = Provider<ProductRepository>((ref) => ProductRepository(ref.watch(apiClientProvider)));
 final fullWarehouseRepositoryProvider = Provider<WarehouseRepository>((ref) => WarehouseRepository(ref.watch(apiClientProvider)));
+final warehouseInitialLoaderProvider = Provider<WarehouseInitialLoader>((ref) => WarehouseInitialLoader());
 final fullPackagingRepositoryProvider = Provider<PackagingRepository>((ref) => PackagingRepository(ref.watch(apiClientProvider)));
 final fullTransferRepositoryProvider = Provider<TransferRepository>((ref) => TransferRepository(ref.watch(apiClientProvider)));
 final fullSalesRepositoryProvider = Provider<SalesRepository>((ref) => SalesRepository(ref.watch(apiClientProvider)));

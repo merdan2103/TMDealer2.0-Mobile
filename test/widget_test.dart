@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:tmdealer_mobile/app/app.dart';
 import 'package:tmdealer_mobile/app/localization/app_localizations.dart';
@@ -12,6 +14,8 @@ import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
 import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
+import 'package:tmdealer_mobile/features/warehouse/data/warehouse_repository.dart';
+import 'package:tmdealer_mobile/features/workspace/presentation/workspace_pages.dart';
 
 class _FakeTokenStore implements TokenStore {
   @override
@@ -136,6 +140,40 @@ void main() {
     expect(find.text('Упаковки'), findsOneWidget);
     expect(find.text('Передачи'), findsOneWidget);
     expect(find.text('История'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('warehouse retries a transient initial failure without showing an error', (tester) async {
+    var calls = 0;
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async {
+        calls += 1;
+        if (calls == 1) throw const SocketException('temporary network failure');
+        return http.Response('[]', 200);
+      },
+    )..setToken('fake-access');
+    final user = const CurrentUser(id: 10, phone: '+99365000010', role: 'manufacturer', organizations: [OrganizationSummary(id: 10, name: 'Factory', kind: 'manufacturer')]);
+    final controller = _FakeAuthController(AuthState(status: AuthStatus.authenticated, user: user));
+    final loader = WarehouseInitialLoader(retryDelay: Duration.zero, sleeper: (_) async {});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith((ref) => controller),
+          apiClientProvider.overrideWithValue(api),
+          fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
+          warehouseInitialLoaderProvider.overrideWithValue(loader),
+        ],
+        child: const MaterialApp(home: FullWarehousePage()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.byType(MobileErrorView), findsNothing);
+    expect(find.text('Не удалось выполнить запрос'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

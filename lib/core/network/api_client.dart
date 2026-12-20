@@ -19,6 +19,8 @@ class ApiClient {
   final Duration timeout;
   String? _token;
 
+  bool get hasToken => _token?.isNotEmpty == true;
+
   void setToken(String? token) => _token = token;
 
   Future<Map<String, dynamic>> get(String path) async {
