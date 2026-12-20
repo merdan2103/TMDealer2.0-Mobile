@@ -126,7 +126,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.menu));
+    final scaffold = find.byType(Scaffold).first;
+    final openDrawerTooltip = MaterialLocalizations.of(tester.element(scaffold)).openAppDrawerTooltip;
+    await tester.tap(find.byTooltip(openDrawerTooltip));
     await tester.pump();
 
     expect(find.text('Мои товары'), findsOneWidget);

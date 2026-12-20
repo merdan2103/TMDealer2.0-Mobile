@@ -107,9 +107,9 @@ class ApiClient {
 
   String _safeEndpoint(Uri? uri) {
     if (uri == null) return 'unknown';
-    final path = uri.path.replaceFirst(
+    final path = uri.path.replaceFirstMapped(
       RegExp(r'(/(?:qr/(?:lookup|verify)|sales/scan|packaging/(?:qr|verify))/)[^/]+'),
-      r'$1<redacted>',
+      (match) => '${match.group(1)}<redacted>',
     );
     return path;
   }

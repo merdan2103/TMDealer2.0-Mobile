@@ -42,6 +42,15 @@ void main() {
             .having((error) => error.endpoint, 'endpoint', '/qr/lookup/<redacted>'),
       ),
     );
+
+    try {
+      await failing.get('/qr/lookup/another-secret-token/');
+      fail('Expected ApiError');
+    } on ApiError catch (error) {
+      expect(error.statusCode, 404);
+      expect(error.endpoint, '/qr/lookup/<redacted>');
+      expect(error.toString(), isNot(contains('another-secret-token')));
+    }
   });
 
   test('postList decodes list responses and preserves idempotency', () async {
