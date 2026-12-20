@@ -3,10 +3,20 @@ import 'package:tmdealer_mobile/core/storage/token_store.dart';
 
 class MemoryTokenStore implements TokenStore {
   String? value;
+  String? refresh;
   @override
   Future<String?> read() async => value;
   @override
   Future<void> write(String token) async => value = token;
+  @override
+  Future<String?> readAccessToken() async => value;
+  @override
+  Future<String?> readRefreshToken() async => refresh;
+  @override
+  Future<void> writeTokens({required String accessToken, String? refreshToken}) async {
+    value = accessToken;
+    refresh = refreshToken;
+  }
   @override
   Future<void> clear() async => value = null;
 }

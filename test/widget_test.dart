@@ -11,11 +11,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: TMDealerApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('TMDealer 2.0'), findsOneWidget);
-    expect(
-      find.text('Технический каркас готов. Пользовательские экраны появятся после утверждения API-контракта.'),
-      findsOneWidget,
-    );
+    expect(find.text('Вход в TMDealer'), findsOneWidget);
+    expect(find.text('Номер телефона'), findsOneWidget);
+    expect(find.text('Получить код'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/presentation/auth_pages.dart';
+
 class AppRouter {
   static const home = '/';
 
@@ -12,7 +14,7 @@ class AppRouter {
       default:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => _Shell(onLocaleChanged: onLocaleChanged),
+          builder: (_) => AuthGate(onLocaleChanged: onLocaleChanged),
         );
     }
   }
