@@ -73,7 +73,19 @@ class _WorkspaceDrawer extends StatelessWidget {
   final WorkspaceSection selected;
   final ValueChanged<WorkspaceSection> onSelected;
   @override
-  Widget build(BuildContext context) => Drawer(child: ListView(children: sections.map((item) => ListTile(selected: item.section == selected, title: Text(AuthText.value(context, item.title)), onTap: () => onSelected(item.section))).toList());
+  Widget build(BuildContext context) => Drawer(
+        child: ListView(
+          children: sections
+              .map(
+                (item) => ListTile(
+                  selected: item.section == selected,
+                  title: Text(AuthText.value(context, item.title)),
+                  onTap: () => onSelected(item.section),
+                ),
+              )
+              .toList(),
+        ),
+      );
 }
 
 class _WorkspaceContent extends ConsumerWidget {
