@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../core/errors/api_error.dart';
+
 class AuthText {
   static String value(BuildContext context, String key) {
     final language = Localizations.localeOf(context).languageCode;
@@ -19,7 +21,15 @@ class AuthText {
 
   static String error(BuildContext context, Object error) {
     final language = Localizations.localeOf(context).languageCode;
-    const fallback = {'ru': 'Не удалось выполнить запрос.', 'tk': 'Isleg ýerine ýetirilmedi.', 'en': 'The request could not be completed.'};
-    return fallback[language] ?? fallback['en']!;
+    final kind = error is ApiError ? error.kind : ApiErrorKind.unknown;
+    const messages = <ApiErrorKind, Map<String, String>>{
+      ApiErrorKind.validation: {'ru': 'Неверный или просроченный код.', 'tk': 'Nädogry ýa-da möhleti geçen kod.', 'en': 'The code is invalid or expired.'},
+      ApiErrorKind.rateLimited: {'ru': 'Слишком много запросов. Попробуйте позже.', 'tk': 'Artykmaç isleg. Soňrak synanyşyň.', 'en': 'Too many requests. Try again later.'},
+      ApiErrorKind.unauthorized: {'ru': 'Сессия недействительна. Войдите снова.', 'tk': 'Sessiýa nädogry. Täzeden giriň.', 'en': 'The session is invalid. Sign in again.'},
+      ApiErrorKind.unavailable: {'ru': 'Сервис временно недоступен.', 'tk': 'Hyzmat wagtlaýyn elýeter däl.', 'en': 'The service is temporarily unavailable.'},
+      ApiErrorKind.unknown: {'ru': 'Не удалось выполнить запрос.', 'tk': 'Isleg ýerine ýetirilmedi.', 'en': 'The request could not be completed.'},
+    };
+    final localized = messages[kind] ?? messages[ApiErrorKind.unknown]!;
+    return localized[language] ?? localized['en']!;
   }
 }
