@@ -178,6 +178,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('warehouse retries an unknown transport failure and shows data', (tester) async {
+    var calls = 0;
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) {
+        calls += 1;
+        if (calls == 1) return Future<http.Response>.error(StateError('transport adapter failed'));
+        return Future.value(http.Response('[{"name":"Recovered after transport failure"}]', 200));
+      },
+    )..setToken('fake-access');
+    const user = CurrentUser(id: 12, phone: '+99365000012', role: 'manufacturer', organizations: [OrganizationSummary(id: 12, name: 'Factory', kind: 'manufacturer')]);
+    final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
+    final loader = WarehouseInitialLoader(retryDelay: Duration.zero, sleeper: (_) async {});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith((ref) => controller),
+          apiClientProvider.overrideWithValue(api),
+          fullWarehouseRepositoryProvider.overrideWithValue(WarehouseRepository(api)),
+          warehouseInitialLoaderProvider.overrideWithValue(loader),
+        ],
+        child: const MaterialApp(home: FullWarehousePage()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.byType(MobileErrorView), findsNothing);
+    expect(find.text('Recovered after transport failure'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('warehouse keeps manual retry after a non-retryable initial error', (tester) async {
     var calls = 0;
     final api = ApiClient(

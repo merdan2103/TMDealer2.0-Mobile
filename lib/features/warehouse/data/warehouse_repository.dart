@@ -46,18 +46,35 @@ class WarehouseInitialLoader {
       onDiagnostic?.call(const WarehouseLoadDiagnostic(endpoint: '/api/warehouse/', attempt: 1, success: true));
       return result;
     } catch (error) {
-      onDiagnostic?.call(_diagnostic(error, 1));
-      if (!_isRetryable(error)) rethrow;
+      final normalized = _normalizeFetchError(error);
+      onDiagnostic?.call(_diagnostic(normalized, 1));
+      if (!_isRetryable(normalized)) throw normalized;
       await _sleeper(retryDelay);
       try {
         final result = await fetch();
         onDiagnostic?.call(const WarehouseLoadDiagnostic(endpoint: '/api/warehouse/', attempt: 2, success: true));
         return result;
       } catch (retryError) {
-        onDiagnostic?.call(_diagnostic(retryError, 2));
-        rethrow;
+        final normalizedRetryError = _normalizeFetchError(retryError);
+        onDiagnostic?.call(_diagnostic(normalizedRetryError, 2));
+        throw normalizedRetryError;
       }
     }
+  }
+
+  ApiError _normalizeFetchError(Object error) {
+    if (error is ApiError) {
+      if (error.statusCode != null ||
+          (error.kind != ApiErrorKind.unknown && error.kind != ApiErrorKind.network && error.kind != ApiErrorKind.timeout)) {
+        return error;
+      }
+      return ApiError(
+        kind: error.kind == ApiErrorKind.timeout ? ApiErrorKind.timeout : ApiErrorKind.network,
+        message: error.kind == ApiErrorKind.timeout ? 'Request timed out' : 'Network request failed',
+        endpoint: error.endpoint ?? '/api/warehouse/',
+      );
+    }
+    return ApiError.fromTransport(error, endpoint: '/api/warehouse/');
   }
 
   WarehouseLoadDiagnostic _diagnostic(Object error, int attempt) {

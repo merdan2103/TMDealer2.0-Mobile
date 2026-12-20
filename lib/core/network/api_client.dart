@@ -79,8 +79,8 @@ class ApiClient {
 
   Future<http.Response> _send(http.Request request) async {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
-    final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
     try {
+      final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
       return await future.timeout(timeout);
     } on ApiError catch (error) {
       throw _normalizeTransportApiError(error, endpoint: _safeEndpoint(request.url));
