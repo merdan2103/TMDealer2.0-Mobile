@@ -42,6 +42,17 @@ class ApiClient {
     return _decodeMap(await _send(request), endpoint: _safeEndpoint(request.url));
   }
 
+  Future<List<Map<String, dynamic>>> postList(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
+    final request = http.Request('POST', Uri.parse('$baseUrl$path'))
+      ..headers['content-type'] = 'application/json'
+      ..body = jsonEncode(body);
+    if (idempotencyKey != null) request.headers['Idempotency-Key'] = idempotencyKey;
+    final endpoint = _safeEndpoint(request.url);
+    final decoded = await _decodeJson(await _send(request), endpoint: endpoint);
+    if (decoded is List) return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+    throw ApiError(kind: ApiErrorKind.unknown, message: 'Expected a JSON list', endpoint: endpoint);
+  }
+
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
     final request = http.Request('PATCH', Uri.parse('$baseUrl$path'))
       ..headers['content-type'] = 'application/json'

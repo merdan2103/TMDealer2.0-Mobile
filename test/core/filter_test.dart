@@ -8,8 +8,8 @@ void main() {
   test('history filtering includes the complete requested end date', () {
     final rows = <Map<String, dynamic>>[
       {'created_at': '2025-03-10T00:00:00Z', 'action': 'transfer', 'product': 'Tea', 'status': 'accepted'},
-      {'created_at': '2025-03-10T23:59:59Z', 'action': 'sale', 'product': 'Tea', 'status': 'completed'},
-      {'created_at': '2025-03-11T00:00:00Z', 'action': 'sale', 'product': 'Tea', 'status': 'completed'},
+      {'created_at': '2025-03-10T18:59:59.999999Z', 'action': 'sale', 'product': 'Tea', 'status': 'completed'},
+      {'created_at': '2025-03-10T19:00:00Z', 'action': 'sale', 'product': 'Tea', 'status': 'completed'},
     ];
 
     final result = filterHistory(rows, const HistoryFilter(from: '2025-03-10', to: '2025-03-10', operation: 'sale'));

@@ -118,7 +118,7 @@ void main() {
         ]
       }
     ''') as Map<String, dynamic>);
-    final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
+    final controller = _FakeAuthController(AuthState(status: AuthStatus.authenticated, user: user));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authControllerProvider.overrideWith((ref) => controller)],

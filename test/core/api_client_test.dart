@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:tmdealer_mobile/core/errors/api_error.dart';
 import 'package:tmdealer_mobile/core/network/api_client.dart';
 
 void main() {
@@ -41,5 +42,23 @@ void main() {
             .having((error) => error.endpoint, 'endpoint', '/qr/lookup/<redacted>'),
       ),
     );
+  });
+
+  test('postList decodes list responses and preserves idempotency', () async {
+    late http.Request captured;
+    final client = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async {
+        captured = request;
+        return http.Response('[{"id":7}]', 201);
+      },
+    );
+
+    final result = await client.postList('/qr/requests/', {'product_id': 7}, idempotencyKey: 'qr-request-1');
+
+    expect(result.single['id'], 7);
+    expect(captured.method, 'POST');
+    expect(captured.headers['Idempotency-Key'], 'qr-request-1');
+    expect(captured.url.path, '/api/qr/requests/');
   });
 }
