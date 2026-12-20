@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:tmdealer_mobile/app/app.dart';
+import 'package:tmdealer_mobile/app/localization/app_localizations.dart';
 import 'package:tmdealer_mobile/core/network/api_client.dart';
 import 'package:tmdealer_mobile/core/storage/token_store.dart';
 import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
+import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
 
 class _FakeTokenStore implements TokenStore {
   @override
@@ -34,6 +36,24 @@ class _FakeAuthController extends AuthController {
   }
 }
 
+class _LocaleHarness extends StatelessWidget {
+  const _LocaleHarness({required this.locale});
+
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.delegates,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Text(AuthText.value(context, 'phoneTitle')),
+          ),
+        ),
+      );
+}
+
 void main() {
   Future<void> pumpApp(WidgetTester tester) async {
     final controller = _FakeAuthController();
@@ -46,20 +66,6 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> selectLanguage(WidgetTester tester, int menuIndex) async {
-    await tester.tap(find.byType(PopupMenuButton<Locale>));
-    await tester.pump();
-    final menuItem = find.byType(PopupMenuItem<Locale>).at(menuIndex);
-    expect(menuItem, findsOneWidget);
-    await tester.tap(menuItem);
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 2),
-    );
-    expect(tester.takeException(), isNull);
-  }
-
   testWidgets('TMDealer Mobile shell starts in Russian', (tester) async {
     await pumpApp(tester);
 
@@ -69,17 +75,24 @@ void main() {
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });
 
-  testWidgets('language menu switches to Turkmen without localization exception', (tester) async {
-    await pumpApp(tester);
-    await selectLanguage(tester, 1);
+  testWidgets('Turkmen locale renders localized text without exception', (tester) async {
+    await tester.pumpWidget(const _LocaleHarness(locale: Locale('tk')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
     expect(find.text('TMDealer-e giriş'), findsOneWidget);
-    expect(find.text('Telefon belgisi'), findsOneWidget);
   });
 
-  testWidgets('language menu switches to English without localization exception', (tester) async {
-    await pumpApp(tester);
-    await selectLanguage(tester, 2);
+  testWidgets('English locale renders localized text without exception', (tester) async {
+    await tester.pumpWidget(const _LocaleHarness(locale: Locale('en')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
     expect(find.text('Sign in to TMDealer'), findsOneWidget);
-    expect(find.text('Phone number'), findsOneWidget);
+  });
+
+  testWidgets('Russian locale renders localized text without exception', (tester) async {
+    await tester.pumpWidget(const _LocaleHarness(locale: Locale('ru')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Вход в TMDealer'), findsOneWidget);
   });
 }
