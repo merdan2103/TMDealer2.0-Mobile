@@ -6,6 +6,7 @@ MobileRole roleForUser(CurrentUser user) {
   final organizationalRoles = <String?>[
     user.organizationRole,
     ...user.organizations.map((organization) => organization.role),
+    ...user.organizations.map((organization) => organization.organizationType),
   ];
   for (final role in organizationalRoles) {
     final resolved = _roleFromValue(role);
@@ -15,7 +16,7 @@ MobileRole roleForUser(CurrentUser user) {
 }
 
 MobileRole? _roleFromValue(String? value) {
-  final normalized = (value ?? '').toLowerCase();
+  final normalized = (value ?? '').trim().toLowerCase();
   if (normalized.contains('manufacturer') || normalized.contains('производ')) return MobileRole.manufacturer;
   if (normalized.contains('dealer') || normalized.contains('дилер')) return MobileRole.dealer;
   if (normalized.contains('retail') || normalized.contains('рознич')) return MobileRole.retailer;

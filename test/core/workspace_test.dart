@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
@@ -17,16 +19,81 @@ void main() {
     expect(sectionsFor(MobileRole.buyer).any((item) => item.section == WorkspaceSection.scan), isTrue);
   });
 
-  test('organization manufacturer role overrides top-level admin role', () {
+  test('organization type overrides top-level admin role', () {
     const adminOfManufacturer = CurrentUser(
       id: 4,
       phone: '+99365000003',
       role: 'admin',
-      organizations: [OrganizationSummary(id: 4, name: 'TMDealer Test Manufacturer', role: 'manufacturer')],
+      organizations: [OrganizationSummary(id: 4, name: 'TMDealer Test Manufacturer', kind: 'MANUFACTURER', role: 'admin')],
     );
 
     expect(roleForUser(adminOfManufacturer), MobileRole.manufacturer);
     expect(sectionsFor(roleForUser(adminOfManufacturer)).map((item) => item.title), containsAll(<String>[
+      'products',
+      'qr',
+      'warehouse',
+      'packaging',
+      'transfers',
+      'history',
+    ]));
+  });
+
+  test('does not infer a role from an organization name', () {
+    const user = CurrentUser(
+      id: 5,
+      phone: '+99365000004',
+      role: 'admin',
+      organizations: [OrganizationSummary(id: 5, name: 'TMDealer Test Manufacturer')],
+    );
+
+    expect(roleForUser(user), MobileRole.restricted);
+  });
+
+  test('supports nested membership organizations and case-insensitive roles', () {
+    final user = CurrentUser.fromJson(jsonDecode('''
+      {
+        "id": 6,
+        "phone": "+99365000005",
+        "memberships": [
+          {
+            "role": "ADMIN",
+            "organization": {
+              "id": 6,
+              "name": "Dealer",
+              "organization_type": "DeAlEr"
+            }
+          }
+        ]
+      }
+    ''') as Map<String, dynamic>);
+
+    expect(user.role, 'ADMIN');
+    expect(user.organizationRole, 'DeAlEr');
+    expect(roleForUser(user), MobileRole.dealer);
+  });
+
+  test('parses the actual profile organization_type separately from membership role', () {
+    final user = CurrentUser.fromJson(jsonDecode('''
+      {
+        "id": 4,
+        "phone": "+99365000003",
+        "role": "admin",
+        "organizations": [
+          {
+            "id": 4,
+            "name": "TMDealer Test Manufacturer",
+            "organization_type": "manufacturer",
+            "role": "admin"
+          }
+        ]
+      }
+    ''') as Map<String, dynamic>);
+
+    expect(user.role, 'admin');
+    expect(user.organizations.single.organizationType, 'manufacturer');
+    expect(user.organizations.single.role, 'admin');
+    expect(roleForUser(user), MobileRole.manufacturer);
+    expect(sectionsFor(roleForUser(user)).map((item) => item.title), containsAll(<String>[
       'products',
       'qr',
       'warehouse',

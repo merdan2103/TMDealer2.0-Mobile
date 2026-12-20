@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:tmdealer_mobile/core/network/api_client.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
+import 'package:tmdealer_mobile/features/workspace/domain/workspace_models.dart';
 
 void main() {
   test('requests OTP through the current API endpoint', () async {
@@ -41,5 +42,33 @@ void main() {
     expect(session.refreshToken, 'refresh');
     expect(user.displayName, 'Ayna');
     expect(calls, 2);
+  });
+
+  test('loads the API profile organization_type instead of membership permission role', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => http.Response('''
+        {
+          "id": 4,
+          "phone": "+99365000003",
+          "role": "admin",
+          "organizations": [
+            {
+              "id": 4,
+              "name": "TMDealer Test Manufacturer",
+              "organization_type": "MaNuFaCtUrEr",
+              "role": "admin"
+            }
+          ]
+        }
+      ''', 200),
+    );
+
+    final user = await AuthRepository(api).loadProfile();
+
+    expect(user.role, 'admin');
+    expect(user.organizations.single.organizationType, 'MaNuFaCtUrEr');
+    expect(user.organizations.single.role, 'admin');
+    expect(roleForUser(user), MobileRole.manufacturer);
   });
 }

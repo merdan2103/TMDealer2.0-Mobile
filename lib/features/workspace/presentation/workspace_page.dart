@@ -18,7 +18,7 @@ class WorkspacePage extends ConsumerStatefulWidget {
 }
 
 class _WorkspacePageState extends ConsumerState<WorkspacePage> {
-  late final List<WorkspaceItem> _sections = sectionsFor(roleForUser(widget.user));
+  List<WorkspaceItem> get _sections => sectionsFor(roleForUser(widget.user));
   WorkspaceSection _selected = WorkspaceSection.overview;
   WorkspaceItem get _item => _sections.firstWhere((item) => item.section == _selected, orElse: () => _sections.first);
 

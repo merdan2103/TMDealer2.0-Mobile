@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,13 +102,22 @@ void main() {
   testWidgets('manufacturer drawer contains role sections', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final user = const CurrentUser(
-      id: 1,
-      phone: '+99365000000',
-      role: 'admin',
-      firstName: 'Ayna',
-      organizations: [OrganizationSummary(id: 1, name: 'TMDealer Test Manufacturer', role: 'manufacturer')],
-    );
+    final user = CurrentUser.fromJson(jsonDecode('''
+      {
+        "id": 1,
+        "phone": "+99365000000",
+        "first_name": "Ayna",
+        "role": "admin",
+        "organizations": [
+          {
+            "id": 1,
+            "name": "TMDealer Test Manufacturer",
+            "organization_type": "manufacturer",
+            "role": "admin"
+          }
+        ]
+      }
+    ''') as Map<String, dynamic>);
     final controller = _FakeAuthController(const AuthState(status: AuthStatus.authenticated, user: user));
     await tester.pumpWidget(
       ProviderScope(

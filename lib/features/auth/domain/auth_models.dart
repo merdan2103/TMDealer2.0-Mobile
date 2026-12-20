@@ -10,13 +10,18 @@ class OrganizationSummary {
   final String name;
   final String? kind;
   final String? role;
+  String? get organizationType => kind;
 
-  factory OrganizationSummary.fromJson(Map<String, dynamic> json) => OrganizationSummary(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        name: json['name'] as String? ?? '',
-        kind: json['type'] as String? ?? json['kind'] as String?,
-        role: json['role'] as String? ?? json['organization_role'] as String?,
-      );
+  factory OrganizationSummary.fromJson(Map<String, dynamic> json) {
+    final nested = json['organization'] is Map<String, dynamic> ? json['organization'] as Map<String, dynamic> : const <String, dynamic>{};
+    final organizationType = json['organization_type'] as String? ?? nested['organization_type'] as String? ?? json['type'] as String? ?? nested['type'] as String? ?? json['kind'] as String?;
+    return OrganizationSummary(
+      id: (json['id'] as num?)?.toInt() ?? (nested['id'] as num?)?.toInt() ?? 0,
+      name: json['name'] as String? ?? nested['name'] as String? ?? '',
+      kind: organizationType,
+      role: json['role'] as String? ?? json['membership_role'] as String?,
+    );
+  }
 }
 
 class CurrentUser {
@@ -39,18 +44,55 @@ class CurrentUser {
     final rawOrganizations = json['organizations'] as List<dynamic>? ?? const [];
     final memberships = json['memberships'] as List<dynamic>? ?? const [];
     String? membershipRole;
+    String? membershipPermissionRole;
     for (final membership in memberships.whereType<Map<String, dynamic>>()) {
-      final candidate = membership['role'] ?? membership['organization_type'] ?? membership['type'];
+      final organization = membership['organization'] is Map<String, dynamic> ? membership['organization'] as Map<String, dynamic> : const <String, dynamic>{};
+      final permission = membership['role'] ?? membership['membership_role'];
+      if (membershipPermissionRole == null && permission is String && permission.trim().isNotEmpty) {
+        membershipPermissionRole = permission;
+      }
+      final candidate = membership['organization_type'] ??
+          membership['organization_role'] ??
+          organization['organization_type'] ??
+          organization['organization_role'] ??
+          organization['type'] ??
+          membership['role'];
       if (candidate is String && candidate.isNotEmpty) {
-        membershipRole = candidate;
-        break;
+        final normalized = candidate.trim().toLowerCase();
+        if (_isCommercialRole(normalized)) {
+          membershipRole = candidate;
+          break;
+        }
       }
     }
     if (membershipRole == null) {
       for (final organization in rawOrganizations.whereType<Map<String, dynamic>>()) {
-        final candidate = organization['role'] ?? organization['organization_type'] ?? organization['type'];
+        final nested = organization['organization'] is Map<String, dynamic> ? organization['organization'] as Map<String, dynamic> : const <String, dynamic>{};
+        final permission = organization['role'] ?? organization['membership_role'];
+        if (membershipPermissionRole == null && permission is String && permission.trim().isNotEmpty) {
+          membershipPermissionRole = permission;
+        }
+        final candidate = organization['organization_type'] ??
+            organization['organization_role'] ??
+            nested['organization_type'] ??
+            nested['organization_role'] ??
+            nested['type'] ??
+            organization['type'] ??
+            organization['role'];
         if (candidate is String && candidate.isNotEmpty) {
-          membershipRole = candidate;
+          final normalized = candidate.trim().toLowerCase();
+          if (_isCommercialRole(normalized)) {
+            membershipRole = candidate;
+            break;
+          }
+        }
+      }
+    }
+    if (membershipPermissionRole == null) {
+      for (final organization in rawOrganizations.whereType<Map<String, dynamic>>()) {
+        final permission = organization['role'] ?? organization['membership_role'];
+        if (permission is String && permission.trim().isNotEmpty) {
+          membershipPermissionRole = permission;
           break;
         }
       }
@@ -61,9 +103,18 @@ class CurrentUser {
       firstName: json['first_name'] as String?,
       lastName: json['last_name'] as String?,
       email: json['email'] as String?,
-      role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? json['organization_type'] as String? ?? membershipRole,
+      role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? membershipPermissionRole ?? json['organization_type'] as String?,
       organizationRole: membershipRole,
       organizations: rawOrganizations.whereType<Map<String, dynamic>>().map(OrganizationSummary.fromJson).toList(growable: false),
     );
   }
 }
+
+bool _isCommercialRole(String value) => value.contains('manufacturer') ||
+    value.contains('dealer') ||
+    value.contains('retail') ||
+    value.contains('buyer') ||
+    value.contains('производ') ||
+    value.contains('дилер') ||
+    value.contains('рознич') ||
+    value.contains('покуп');
