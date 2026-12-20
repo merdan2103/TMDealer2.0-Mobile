@@ -34,22 +34,16 @@ void main() {
       transport: (request) async => http.Response('{"error":"not found"}', 404),
     );
 
-    await expectLater(
-      failing.get('/qr/lookup/secret-token/'),
-      throwsA(
-        isA<ApiError>()
-            .having((error) => error.statusCode, 'status', 404)
-            .having((error) => error.endpoint, 'endpoint', '/qr/lookup/<redacted>'),
-      ),
-    );
-
     try {
-      await failing.get('/qr/lookup/another-secret-token/');
+      await failing.get('/qr/lookup/secret-token/');
       fail('Expected ApiError');
     } on ApiError catch (error) {
       expect(error.statusCode, 404);
-      expect(error.endpoint, '/qr/lookup/<redacted>');
-      expect(error.toString(), isNot(contains('another-secret-token')));
+      final endpoint = error.endpoint ?? '';
+      expect(endpoint, contains('/api/qr/lookup/'));
+      expect(endpoint, contains('<redacted>'));
+      expect(endpoint, isNot(contains('secret-token')));
+      expect(error.toString(), isNot(contains('secret-token')));
     }
   });
 

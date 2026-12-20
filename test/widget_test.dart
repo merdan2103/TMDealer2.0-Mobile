@@ -126,9 +126,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final scaffold = find.byType(Scaffold).first;
-    final openDrawerTooltip = MaterialLocalizations.of(tester.element(scaffold)).openAppDrawerTooltip;
-    await tester.tap(find.byTooltip(openDrawerTooltip));
+    await tester.tap(find.byKey(const Key('open-app-drawer')));
     await tester.pump();
 
     expect(find.text('Мои товары'), findsOneWidget);
