@@ -46,11 +46,17 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> selectLanguage(WidgetTester tester, String language) async {
+  Future<void> selectLanguage(WidgetTester tester, int menuIndex) async {
     await tester.tap(find.byType(PopupMenuButton<Locale>));
     await tester.pump();
-    await tester.tap(find.text(language));
-    await tester.pump();
+    final menuItem = find.byType(PopupMenuItem<Locale>).at(menuIndex);
+    expect(menuItem, findsOneWidget);
+    await tester.tap(menuItem);
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 2),
+    );
     expect(tester.takeException(), isNull);
   }
 
@@ -65,14 +71,14 @@ void main() {
 
   testWidgets('language menu switches to Turkmen without localization exception', (tester) async {
     await pumpApp(tester);
-    await selectLanguage(tester, 'Türkmençe');
+    await selectLanguage(tester, 1);
     expect(find.text('TMDealer-e giriş'), findsOneWidget);
     expect(find.text('Telefon belgisi'), findsOneWidget);
   });
 
   testWidgets('language menu switches to English without localization exception', (tester) async {
     await pumpApp(tester);
-    await selectLanguage(tester, 'English');
+    await selectLanguage(tester, 2);
     expect(find.text('Sign in to TMDealer'), findsOneWidget);
     expect(find.text('Phone number'), findsOneWidget);
   });
