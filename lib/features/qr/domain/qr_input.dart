@@ -1,8 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:image_picker_android/image_picker_android.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../auth/presentation/auth_text.dart';
@@ -18,11 +23,22 @@ abstract interface class QrImagePicker {
 }
 
 class DeviceQrImagePicker implements QrImagePicker {
-  DeviceQrImagePicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
+  DeviceQrImagePicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker() {
+    final platform = ImagePickerPlatform.instance;
+    if (platform is ImagePickerAndroid) {
+      platform.useAndroidPhotoPicker = true;
+    }
+  }
   final ImagePicker _picker;
 
   @override
-  Future<XFile?> pickImage() => _picker.pickImage(source: ImageSource.gallery);
+  Future<XFile?> pickImage() => _picker.pickImage(
+        source: ImageSource.gallery,
+        // Keep Photo Picker's original bytes available for EXIF handling while
+        // bounding pathological camera exports before Dart decodes them.
+        maxWidth: 4096,
+        maxHeight: 4096,
+      );
 }
 
 abstract interface class QrImageDecoder {
@@ -66,7 +82,10 @@ class DeviceQrInputAdapter implements QrInputAdapter {
     MobileScannerController? scanner,
     QrImageDecoder? imageDecoder,
   })  : _picker = picker ?? DeviceQrImagePicker(),
-        _scanner = scanner ?? MobileScannerController(autoStart: false) {
+        _scanner = scanner ?? MobileScannerController(
+          autoStart: false,
+          facing: CameraFacing.back,
+        ) {
     _imageDecoder = imageDecoder ?? MobileScannerImageDecoder(_scanner);
   }
 
@@ -78,7 +97,10 @@ class DeviceQrInputAdapter implements QrInputAdapter {
   Future<String?> scanCamera(BuildContext context) {
     // A route owns its controller. A fresh controller makes permission retry
     // and reopening deterministic after the previous route was closed.
-    final controller = MobileScannerController(autoStart: false);
+    final controller = MobileScannerController(
+      autoStart: false,
+      facing: CameraFacing.back,
+    );
     return Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => QrCameraPage(controller: controller)),
     );
@@ -114,32 +136,32 @@ class DeviceQrInputAdapter implements QrInputAdapter {
   }
 
   Future<_ResolvedQrImage> _resolveLocalImage(XFile selected) async {
-    final selectedPath = selected.path;
-    if (selectedPath.isNotEmpty &&
-        !selectedPath.startsWith('content://') &&
-        await File(selectedPath).exists()) {
-      return _ResolvedQrImage(selectedPath);
+    final bytes = await selected.readAsBytes();
+    if (bytes.isEmpty) {
+      throw const QrInputException(QrInputError.imageUnreadable);
     }
 
-    // Android providers can return content://. analyzeImage requires a real
-    // filesystem path, so copy the XFile into an app-owned temporary file.
+    // Always materialize a normalized local PNG. Android Photo Picker can
+    // return content://, EXIF can rotate the QR, and very large screenshots
+    // can exceed the native analyzer's useful input size.
     final directory = await Directory.systemTemp.createTemp('tmdealer_qr_');
-    final extension = _extension(selectedPath, selected.mimeType);
-    final path = '${directory.path}/selected$extension';
-    await File(path).writeAsBytes(await selected.readAsBytes(), flush: true);
-    return _ResolvedQrImage(path, temporaryDirectory: directory);
-  }
-
-  String _extension(String path, String? mimeType) {
-    final uriPath = Uri.tryParse(path)?.path ?? path;
-    final dot = uriPath.lastIndexOf('.');
-    if (dot >= 0 && dot < uriPath.length - 1) {
-      final candidate = uriPath.substring(dot);
-      if (candidate.length <= 5) return candidate;
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) {
+      await directory.delete(recursive: true);
+      throw const QrInputException(QrInputError.imageUnreadable);
     }
-    if (mimeType == 'image/png') return '.png';
-    if (mimeType == 'image/webp') return '.webp';
-    return '.jpg';
+    final oriented = img.bakeOrientation(decoded);
+    final maxSide = math.max(oriented.width, oriented.height);
+    final normalized = maxSide > 2048
+        ? img.copyResize(
+            oriented,
+            width: (oriented.width * 2048 / maxSide).round(),
+            height: (oriented.height * 2048 / maxSide).round(),
+          )
+        : oriented;
+    final path = '${directory.path}/selected.png';
+    await File(path).writeAsBytes(img.encodePng(normalized), flush: true);
+    return _ResolvedQrImage(path, temporaryDirectory: directory);
   }
 
   Future<void> dispose() => _scanner.dispose();
@@ -178,13 +200,15 @@ class _QrCameraPageState extends State<QrCameraPage>
     if (!mounted || _handled) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        _startCamera();
+        if (_error == null) _startCamera();
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
         // Permission dialogs can cause inactive before initialization.
-        if (_controller.value.isInitialized) unawaited(_controller.stop());
+        if (_controller.value.hasCameraPermission) {
+          unawaited(_controller.stop());
+        }
     }
   }
 
@@ -196,8 +220,12 @@ class _QrCameraPageState extends State<QrCameraPage>
       await _controller.start();
       if (!mounted) return;
       final error = _controller.value.error;
-      if (error != null) setState(() => _error = _cameraError(error));
+      if (error != null) {
+        _logCameraFailure(error);
+        setState(() => _error = _cameraError(error));
+      }
     } catch (error) {
+      _logCameraFailure(error);
       if (mounted) setState(() => _error = _cameraError(error));
     } finally {
       _starting = false;
@@ -206,6 +234,14 @@ class _QrCameraPageState extends State<QrCameraPage>
 
   Object _cameraError(Object error) {
     return cameraInputError(error);
+  }
+
+  void _logCameraFailure(Object error) {
+    if (!kDebugMode) return;
+    final detail = error is MobileScannerException
+        ? error.errorCode.name
+        : error.runtimeType.toString();
+    debugPrint('QR camera initialization failed: $detail');
   }
 
   void _onDetect(BarcodeCapture capture) {
@@ -225,7 +261,10 @@ class _QrCameraPageState extends State<QrCameraPage>
     await _controller.dispose();
     if (!mounted) return;
     setState(() {
-      _controller = MobileScannerController(autoStart: false);
+      _controller = MobileScannerController(
+        autoStart: false,
+        facing: CameraFacing.back,
+      );
       _error = null;
     });
     await _startCamera();
@@ -259,11 +298,12 @@ class _QrCameraPageState extends State<QrCameraPage>
             key: ValueKey(_controller),
             controller: _controller,
             onDetect: _onDetect,
-            placeholderBuilder: (context, child) => const ColoredBox(
+            useAppLifecycleState: false,
+            placeholderBuilder: (context) => const ColoredBox(
               color: Colors.black,
               child: Center(child: CircularProgressIndicator()),
             ),
-            errorBuilder: (context, scannerError, child) => ColoredBox(
+            errorBuilder: (context, scannerError) => ColoredBox(
               color: Colors.black,
               child: Center(
                 child: Padding(

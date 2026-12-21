@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,9 +21,11 @@ class _FakeDecoder implements QrImageDecoder {
   _FakeDecoder(this.values);
   final List<String> values;
   String? path;
+  bool pathExistedWhenDecoded = false;
   @override
   Future<List<String>> decode(String localPath) async {
     path = localPath;
+    pathExistedWhenDecoded = await File(localPath).exists();
     return values;
   }
 }
@@ -33,7 +35,9 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('tmdealer_qr_test_');
     addTearDown(() => directory.delete(recursive: true));
     final path = '${directory.path}/qr.png';
-    await File(path).writeAsBytes([1, 2, 3]);
+    await File(path).writeAsBytes(base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    ));
     final decoder = _FakeDecoder(['group-token']);
     final adapter = DeviceQrInputAdapter(
       picker: _FakePicker(XFile(path)),
@@ -41,13 +45,20 @@ void main() {
     );
 
     expect(await adapter.pickImageFile(), 'group-token');
-    expect(decoder.path, path);
+    expect(decoder.path, isNot(path));
+    expect(decoder.path, endsWith('.png'));
+    expect(decoder.pathExistedWhenDecoded, isTrue);
   });
 
   test('content URI is copied to a temporary local file before decoding', () async {
     final decoder = _FakeDecoder(['item-token']);
     final adapter = DeviceQrInputAdapter(
-      picker: _FakePicker(XFile.fromData(Uint8List.fromList([4, 5, 6]), path: 'content://gallery/qr')),
+      picker: _FakePicker(XFile.fromData(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+        path: 'content://gallery/qr',
+      )),
       imageDecoder: decoder,
     );
 
@@ -58,7 +69,12 @@ void main() {
 
   test('unreadable QR image reports a user-visible no-code error', () async {
     final adapter = DeviceQrInputAdapter(
-      picker: _FakePicker(XFile.fromData(Uint8List.fromList([7, 8]), path: 'content://gallery/no-qr')),
+      picker: _FakePicker(XFile.fromData(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+        path: 'content://gallery/no-qr',
+      )),
       imageDecoder: _FakeDecoder(const []),
     );
 
