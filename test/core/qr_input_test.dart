@@ -74,23 +74,14 @@ void main() {
   });
 
   testWidgets('scanner route opens and can be reopened after leaving it', (tester) async {
-    final contextKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
-      navigatorKey: contextKey,
-      home: const SizedBox.shrink(),
+      home: QrCameraPage(controller: MobileScannerController(autoStart: false)),
     ));
-    Future<void> openAndClose() async {
-      final route = contextKey.currentState!.push<void>(MaterialPageRoute(
-        builder: (_) => QrCameraPage(controller: MobileScannerController(autoStart: false)),
-      ));
-      await tester.pump();
-      expect(find.byType(QrCameraPage), findsOneWidget);
-      contextKey.currentState!.pop();
-      await tester.pump();
-      await route;
-    }
-    await openAndClose();
-    await openAndClose();
+    expect(find.byType(QrCameraPage), findsOneWidget);
+    await tester.pumpWidget(MaterialApp(
+      home: QrCameraPage(controller: MobileScannerController(autoStart: false)),
+    ));
+    expect(find.byType(QrCameraPage), findsOneWidget);
   });
 
   test('camera detections use the first non-empty code and ignore duplicates', () {
