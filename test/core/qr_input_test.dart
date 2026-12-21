@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +47,7 @@ void main() {
   test('content URI is copied to a temporary local file before decoding', () async {
     final decoder = _FakeDecoder(['item-token']);
     final adapter = DeviceQrInputAdapter(
-      picker: _FakePicker(XFile.fromData([4, 5, 6], path: 'content://gallery/qr')),
+      picker: _FakePicker(XFile.fromData(Uint8List.fromList([4, 5, 6]), path: 'content://gallery/qr')),
       imageDecoder: decoder,
     );
 
@@ -57,7 +58,7 @@ void main() {
 
   test('unreadable QR image reports a user-visible no-code error', () async {
     final adapter = DeviceQrInputAdapter(
-      picker: _FakePicker(XFile.fromData([7, 8], path: 'content://gallery/no-qr')),
+      picker: _FakePicker(XFile.fromData(Uint8List.fromList([7, 8]), path: 'content://gallery/no-qr')),
       imageDecoder: _FakeDecoder(const []),
     );
 
