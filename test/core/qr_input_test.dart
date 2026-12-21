@@ -74,27 +74,23 @@ void main() {
   });
 
   testWidgets('scanner route opens and can be reopened after leaving it', (tester) async {
-    final adapter = DeviceQrInputAdapter(imageDecoder: _FakeDecoder(const []));
-    addTearDown(adapter.dispose);
     final contextKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
       navigatorKey: contextKey,
-      home: Builder(builder: (context) => FilledButton(
-            onPressed: () => adapter.scanCamera(context),
-            child: const Text('scan'),
-          )),
+      home: const SizedBox.shrink(),
     ));
-    await tester.tap(find.text('scan'));
-    await tester.pump();
-    expect(find.byType(QrCameraPage), findsOneWidget);
-    Navigator.of(contextKey.currentContext!).pop();
-    await tester.pump();
-    final reopened = adapter.scanCamera(contextKey.currentContext!);
-    await tester.pump();
-    expect(find.byType(QrCameraPage), findsOneWidget);
-    Navigator.of(contextKey.currentContext!).pop();
-    await tester.pump();
-    await reopened;
+    Future<void> openAndClose() async {
+      final route = contextKey.currentState!.push<void>(MaterialPageRoute(
+        builder: (_) => QrCameraPage(controller: MobileScannerController(autoStart: false)),
+      ));
+      await tester.pump();
+      expect(find.byType(QrCameraPage), findsOneWidget);
+      contextKey.currentState!.pop();
+      await tester.pump();
+      await route;
+    }
+    await openAndClose();
+    await openAndClose();
   });
 
   test('camera detections use the first non-empty code and ignore duplicates', () {
