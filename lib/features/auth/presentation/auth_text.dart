@@ -62,6 +62,7 @@ class AuthText {
       'barcode': {'ru': 'Штрихкод', 'tk': 'Ştrih-kod', 'en': 'Barcode'},
       'brand': {'ru': 'Бренд', 'tk': 'Brend', 'en': 'Brand'},
       'description': {'ru': 'Описание', 'tk': 'Beýan', 'en': 'Description'},
+      'dateTime': {'ru': 'Дата и время', 'tk': 'Sene we wagt', 'en': 'Date and time'},
       'nameRu': {'ru': 'Название (русский)', 'tk': 'Ady (rusça)', 'en': 'Name (Russian)'},
       'nameTk': {'ru': 'Название (туркменский)', 'tk': 'Ady (türkmençe)', 'en': 'Name (Turkmen)'},
       'descriptionRu': {'ru': 'Описание (русский)', 'tk': 'Beýan (rusça)', 'en': 'Description (Russian)'},
@@ -130,11 +131,45 @@ class AuthText {
       'operation_split': {'ru': 'Разделение упаковки', 'tk': 'Gaby bölmek', 'en': 'Package split'},
       'operation_repack': {'ru': 'Переупаковка', 'tk': 'Gaýtadan gaplamak', 'en': 'Repackaging'},
       'operation_issue': {'ru': 'Выпуск QR', 'tk': 'QR çykarmak', 'en': 'QR issuance'},
+      'operation_receive': {'ru': 'Получение товара', 'tk': 'Harydy kabul etmek', 'en': 'Goods received'},
+      'operation_return': {'ru': 'Возврат', 'tk': 'Gaýtaryş', 'en': 'Return'},
+      'operation_confirm_purchase': {'ru': 'Подтверждение покупки', 'tk': 'Satyn alşy tassyklamak', 'en': 'Purchase confirmation'},
+      'operation_unknown': {'ru': 'Операция', 'tk': 'Amal', 'en': 'Operation'},
+      'status_completed': {'ru': 'Выполнено', 'tk': 'Ýerine ýetirildi', 'en': 'Completed'},
+      'status_pending': {'ru': 'Ожидает подтверждения', 'tk': 'Tassyklama garaşýar', 'en': 'Awaiting confirmation'},
+      'status_cancelled': {'ru': 'Отменено', 'tk': 'Ýatyryldy', 'en': 'Cancelled'},
+      'status_rejected': {'ru': 'Отклонено', 'tk': 'Ret edildi', 'en': 'Rejected'},
+      'status_unknown': {'ru': 'Не определён', 'tk': 'Näbelli', 'en': 'Unknown'},
     };
     return values[key]?[language] ?? values[key]?['en'] ?? key;
   }
 
   static String operation(BuildContext context, String key) => value(context, 'operation_$key');
+
+  static String historyOperation(BuildContext context, String raw) => operation(context, switch (raw) {
+    'sale' => 'sale',
+    'reserve' => 'reserve',
+    'transfer' => 'transfer',
+    'package_transfer' => 'package_transfer',
+    'receive' => 'receive',
+    'open' => 'open',
+    'aggregate' => 'aggregate',
+    'repack' => 'repack',
+    'split' => 'split',
+    'return' => 'return',
+    'confirm_purchase' => 'confirm_purchase',
+    'create' => 'create',
+    'issue' => 'issue',
+    _ => 'unknown',
+  });
+
+  static String historyStatus(BuildContext context, String raw) => value(context, switch (raw) {
+    'completed' => 'status_completed',
+    'pending' => 'status_pending',
+    'cancelled' => 'status_cancelled',
+    'rejected' => 'status_rejected',
+    _ => 'status_unknown',
+  });
 
   static String error(BuildContext context, Object error) {
     final language = Localizations.localeOf(context).languageCode;

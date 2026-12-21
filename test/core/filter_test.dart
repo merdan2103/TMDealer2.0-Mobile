@@ -5,6 +5,15 @@ import 'package:tmdealer_mobile/features/products/data/product_models.dart';
 import 'package:tmdealer_mobile/features/transfers/data/transfer_models.dart';
 
 void main() {
+  test('history presentation hides technical values behind human labels', () {
+    expect(historyOperationKey('package_transfer'), 'package_transfer');
+    expect(historyOperationKey('confirm_purchase'), 'confirm_purchase');
+    expect(historyOperationKey('internal_event'), 'unknown');
+    expect(historyStatusKey('awaiting_confirmation'), 'pending');
+    expect(historyStatusKey('mystery'), 'unknown');
+    expect(formatHistoryDate('2026-12-21T11:26:16.679408Z'), matches(RegExp(r'^\d{2}\.\d{2}\.2026, \d{2}:\d{2}$')));
+  });
+
   test('history filtering includes the complete requested end date', () {
     final rows = <Map<String, dynamic>>[
       {'created_at': '2025-03-10T00:00:00Z', 'action': 'transfer', 'product': 'Tea', 'status': 'accepted'},
