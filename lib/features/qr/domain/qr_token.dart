@@ -29,7 +29,7 @@ String normalizeQrToken(String raw, {String? expectedOrigin}) {
     throw const QrTokenException(QrTokenError.wrongSite);
   }
 
-  final parts = uri.pathSegments;
+  final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList(growable: false);
   final validPath = parts.length == 4 &&
       parts[0] == 'api' &&
       (parts[1] == 'qr' || parts[1] == 'packaging') &&

@@ -162,7 +162,10 @@ class ApiClient {
     return decoded;
   }
 
-  bool _isQrRequest(Uri uri) => uri.path.contains('/qr/') || uri.path.contains('/sales/scan/');
+  bool _isQrRequest(Uri uri) => uri.path.contains('/qr/lookup/') ||
+      uri.path.contains('/qr/verify/') ||
+      uri.path.contains('/packaging/verify/') ||
+      uri.path.contains('/sales/scan/');
 
   String? _errorMessage(String body) {
     if (body.trim().isEmpty) return null;
