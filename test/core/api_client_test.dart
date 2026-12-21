@@ -50,6 +50,24 @@ void main() {
     }
   });
 
+  test('keeps the QR response body for diagnostics', () async {
+    final client = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async => http.Response(
+        '{"found":false,"error":"This QR code is not registered with TMDealer."}',
+        404,
+      ),
+    );
+
+    try {
+      await client.get('/qr/lookup/missing/');
+      fail('Expected ApiError');
+    } on ApiError catch (error) {
+      expect(error.statusCode, 404);
+      expect(error.responseBody, contains('not registered'));
+    }
+  });
+
   test('postList decodes list responses and preserves idempotency', () async {
     late http.Request captured;
     final client = ApiClient(

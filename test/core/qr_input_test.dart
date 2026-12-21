@@ -102,4 +102,18 @@ void main() {
   test('camera detections use the first non-empty code and ignore duplicates', () {
     expect(firstQrToken([null, '', 'package-token', 'second-token']), 'package-token');
   });
+
+  test('decoded public verification URL is normalized before the caller sees it', () async {
+    final adapter = DeviceQrInputAdapter(
+      picker: _FakePicker(XFile.fromData(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+        path: 'content://gallery/qr-url',
+      )),
+      imageDecoder: _FakeDecoder(['https://tmdealer.nstruebel.com/api/qr/verify/abc-123/?source=qr']),
+    );
+
+    expect(await adapter.pickImageFile(), 'abc-123');
+  });
 }

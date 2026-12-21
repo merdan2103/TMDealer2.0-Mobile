@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../errors/api_error.dart';
@@ -82,9 +83,17 @@ class ApiClient {
 
   Future<http.Response> _send(http.Request request) async {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
+    final qrDiagnostic = _isQrRequest(request.url);
+    if (qrDiagnostic && kDebugMode) {
+      debugPrint('[QR API] ${request.method} ${request.url}');
+    }
     try {
       final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
-      return await future.timeout(timeout);
+      final response = await future.timeout(timeout);
+      if (qrDiagnostic && kDebugMode) {
+        debugPrint('[QR API] response status=${response.statusCode} body=${response.body}');
+      }
+      return response;
     } on ApiError catch (error) {
       throw _normalizeTransportApiError(error, endpoint: _safeEndpoint(request.url));
     } catch (error) {
@@ -141,7 +150,7 @@ class ApiClient {
   dynamic _decodeJson(http.Response response, {required String endpoint}) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final message = _errorMessage(response.body);
-      final error = ApiError.fromStatus(response.statusCode, message: message, endpoint: endpoint);
+      final error = ApiError.fromStatus(response.statusCode, message: message, endpoint: endpoint, responseBody: response.body);
       if (error.kind == ApiErrorKind.unauthorized && hasToken) {
         final handler = onUnauthorized;
         if (handler != null) Future<void>.microtask(handler);
@@ -152,6 +161,8 @@ class ApiClient {
     final decoded = jsonDecode(response.body);
     return decoded;
   }
+
+  bool _isQrRequest(Uri uri) => uri.path.contains('/qr/') || uri.path.contains('/sales/scan/');
 
   String? _errorMessage(String body) {
     if (body.trim().isEmpty) return null;

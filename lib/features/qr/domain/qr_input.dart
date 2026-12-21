@@ -12,6 +12,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../auth/presentation/auth_text.dart';
 import 'qr_errors.dart';
+import 'qr_token.dart';
 
 abstract interface class QrInputAdapter {
   Future<String?> scanCamera(BuildContext context);
@@ -117,9 +118,12 @@ class DeviceQrInputAdapter implements QrInputAdapter {
       temporaryDirectory = resolved.temporaryDirectory;
       final values = await _imageDecoder.decode(resolved.path);
       if (values.isEmpty) throw const QrInputException(QrInputError.noCode);
-      // Camera and gallery return the same token to the caller, which uses
-      // the same lookup/card flow. QR contents are never logged.
-      return values.first;
+      // Camera and gallery return the same normalized token to the caller.
+      final raw = values.first;
+      if (kDebugMode) debugPrint('[QR] raw image value=$raw');
+      final token = normalizeQrToken(raw);
+      if (kDebugMode) debugPrint('[QR] normalized image token=$token');
+      return token;
     } on QrInputException {
       rethrow;
     } catch (error) {
@@ -249,9 +253,16 @@ class _QrCameraPageState extends State<QrCameraPage>
     for (final barcode in capture.barcodes) {
       final value = firstQrToken([barcode.rawValue]);
       if (value == null) continue;
-      _handled = true;
-      unawaited(_controller.stop());
-      if (mounted) Navigator.of(context).pop(value);
+      try {
+        if (kDebugMode) debugPrint('[QR] raw camera value=$value');
+        final token = normalizeQrToken(value);
+        if (kDebugMode) debugPrint('[QR] normalized camera token=$token');
+        _handled = true;
+        unawaited(_controller.stop());
+        if (mounted) Navigator.of(context).pop(token);
+      } on QrTokenException catch (error) {
+        if (mounted) setState(() => _error = error);
+      }
       return;
     }
   }
@@ -271,6 +282,7 @@ class _QrCameraPageState extends State<QrCameraPage>
   }
 
   String _errorText(BuildContext context, Object error) {
+    if (error is QrTokenException) return AuthText.error(context, error);
     if (error is QrInputException) {
       switch (error.code) {
         case QrInputError.cameraPermission:

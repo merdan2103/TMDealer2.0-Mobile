@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/errors/api_error.dart';
 import '../../qr/domain/qr_errors.dart';
+import '../../qr/domain/qr_token.dart';
 
 class AuthText {
   static String value(BuildContext context, String key) {
@@ -89,6 +90,10 @@ class AuthText {
       'loadFile': {'ru': 'Загрузить QR из файла', 'tk': 'QR faýldan ýükle', 'en': 'Load QR from file'},
       'lookup': {'ru': 'Проверить QR', 'tk': 'QR barla', 'en': 'Check QR'},
       'unknownQr': {'ru': 'QR-код не зарегистрирован.', 'tk': 'QR kod hasaba alynmandyr.', 'en': 'QR code is not registered.'},
+      'qrEmpty': {'ru': 'QR-код пустой.', 'tk': 'QR kod boş.', 'en': 'The QR code is empty.'},
+      'qrInvalidFormat': {'ru': 'Неверный формат QR-кода.', 'tk': 'QR kodyň görnüşi nädogry.', 'en': 'The QR code format is invalid.'},
+      'qrWrongSite': {'ru': 'QR-код принадлежит другому сайту.', 'tk': 'QR kod başga saýta degişlidir.', 'en': 'The QR code belongs to another site.'},
+      'qrNotFound': {'ru': 'QR-код не зарегистрирован в TMDealer.', 'tk': 'QR kod TMDealer-de hasaba alynmandyr.', 'en': 'The QR code is not registered in TMDealer.'},
       'newPackaging': {'ru': 'Новая упаковка', 'tk': 'Täze gap', 'en': 'New package'},
       'capacity': {'ru': 'Вместимость', 'tk': 'Sygyjylyk', 'en': 'Capacity'},
       'sentPackages': {'ru': 'Переданные упаковки', 'tk': 'Geçirilen gaplar', 'en': 'Sent packages'},
@@ -148,6 +153,17 @@ class AuthText {
         QrInputError.imageUnreadable => 'imageUnreadable',
         QrInputError.noCode => 'qrNoCode',
       });
+    }
+    if (error is QrTokenException) {
+      return value(context, switch (error.code) {
+        QrTokenError.empty => 'qrEmpty',
+        QrTokenError.invalidFormat => 'qrInvalidFormat',
+        QrTokenError.wrongSite => 'qrWrongSite',
+      });
+    }
+    if (error is ApiError && error.statusCode == 404 &&
+        (error.endpoint?.contains('/qr/lookup/') == true || error.endpoint?.contains('/sales/scan/') == true)) {
+      return value(context, 'qrNotFound');
     }
     final kind = error is ApiError ? error.kind : ApiErrorKind.unknown;
     const messages = <ApiErrorKind, Map<String, String>>{

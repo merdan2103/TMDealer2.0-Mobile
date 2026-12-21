@@ -14,6 +14,7 @@ import '../../packaging/data/packaging_repository.dart';
 import '../../products/data/product_repository.dart';
 import '../../qr/data/qr_repository.dart';
 import '../../qr/domain/qr_input.dart';
+import '../../qr/domain/qr_token.dart';
 import '../../sales/data/sales_repository.dart';
 import '../../transfers/data/transfer_repository.dart';
 import '../../warehouse/data/warehouse_repository.dart';
@@ -228,7 +229,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   void dispose() { token.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [Text(AuthText.value(context, 'sales'), style: Theme.of(context).textTheme.headlineSmall), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: _scan, child: const Text('Проверить')), if (scanned != null) ...[Card(child: ListTile(title: Text('${scanned!['product_name'] ?? scanned!['name'] ?? 'Товар'}'), subtitle: Text('${scanned!['status'] ?? ''}'))), FilledButton(onPressed: _sell, child: const Text('Продать'))]]);
-  Future<void> _scan() async { if (token.text.trim().isEmpty) return; final value = await ref.read(salesRepositoryProvider).scan(token.text.trim()); if (mounted) setState(() => scanned = value); }
+  Future<void> _scan() async { if (token.text.trim().isEmpty) return; final normalized = normalizeQrToken(token.text); token.text = normalized; final value = await ref.read(salesRepositoryProvider).scan(normalized); if (mounted) setState(() => scanned = value); }
   Future<void> _sell() async { await ref.read(salesRepositoryProvider).create({'token': token.text.trim(), 'kind': 'item', 'anonymous': true}, idempotencyKey: _key()); if (mounted) setState(() => scanned = null); }
 }
 
@@ -254,7 +255,7 @@ class _BuyerQrPageState extends ConsumerState<BuyerQrPage> {
   Future<void> _input(Future<String?> Function() action) async { try { final value = await action(); if (value != null && mounted) { token.text = value; await _lookup(value); } } catch (value) { if (mounted) setState(() => error = value); } }
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () => _input(() => adapter.scanCamera(context)), icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () => _input(adapter.pickImageFile), icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (error != null) Text('$error'), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), qrToken: token.text.trim(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
-  Future<void> _lookup(String value) async { if (value.isEmpty) return; final valueResult = await ref.read(qrRepositoryProvider).lookup(value); if (mounted) setState(() => result = valueResult); }
+  Future<void> _lookup(String value) async { if (value.isEmpty) return; final normalized = normalizeQrToken(value); token.text = normalized; final valueResult = await ref.read(qrRepositoryProvider).lookup(normalized); if (mounted) setState(() => result = valueResult); }
 }
 
 String _key() => '${DateTime.now().microsecondsSinceEpoch}';
