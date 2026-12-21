@@ -86,12 +86,12 @@ void main() {
     ));
     await tester.tap(find.text('scan'));
     await tester.pump();
-    expect(find.text('QR'), findsOneWidget);
+    expect(find.byType(QrCameraPage), findsOneWidget);
     Navigator.of(contextKey.currentContext!).pop();
     await tester.pump();
     final reopened = adapter.scanCamera(contextKey.currentContext!);
     await tester.pump();
-    expect(find.text('QR'), findsOneWidget);
+    expect(find.byType(QrCameraPage), findsOneWidget);
     Navigator.of(contextKey.currentContext!).pop();
     await tester.pump();
     await reopened;
