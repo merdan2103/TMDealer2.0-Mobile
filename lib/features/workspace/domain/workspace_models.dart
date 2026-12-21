@@ -55,7 +55,6 @@ List<WorkspaceItem> sectionsFor(MobileRole role) {
         WorkspaceItem(section: WorkspaceSection.profile, title: 'profile', endpoint: '/auth/profile/'),
         WorkspaceItem(section: WorkspaceSection.warehouse, title: 'received', endpoint: '/warehouse/'),
         WorkspaceItem(section: WorkspaceSection.transfers, title: 'transfers', endpoint: '/sales/transfers/'),
-        WorkspaceItem(section: WorkspaceSection.scan, title: 'scan', endpoint: '/sales/scan/'),
         WorkspaceItem(section: WorkspaceSection.sales, title: 'sales', endpoint: '/sales/transfers/'),
         WorkspaceItem(section: WorkspaceSection.history, title: 'history', endpoint: '/history/'),
       ];

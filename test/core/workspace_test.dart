@@ -18,7 +18,15 @@ void main() {
     expect(roleForUser(buyer), MobileRole.buyer);
     expect(sectionsFor(MobileRole.buyer).any((item) => item.section == WorkspaceSection.scan), isTrue);
     expect(sectionsFor(MobileRole.retailer).any((item) => item.section == WorkspaceSection.transfers), isTrue);
-    expect(sectionsFor(MobileRole.retailer).any((item) => item.section == WorkspaceSection.scan), isTrue);
+    expect(sectionsFor(MobileRole.retailer).any((item) => item.section == WorkspaceSection.scan), isFalse);
+    expect(sectionsFor(MobileRole.retailer).map((item) => item.title), [
+      'overview',
+      'profile',
+      'received',
+      'transfers',
+      'sales',
+      'history',
+    ]);
   });
 
   test('central administrator is not assigned a mobile workspace', () {
