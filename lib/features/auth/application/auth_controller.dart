@@ -51,7 +51,13 @@ class AuthController extends StateNotifier<AuthState> {
         return;
       }
       _api.setToken(token);
-      state = AuthState(status: AuthStatus.authenticated, user: await _repository.loadProfile());
+      final user = await _repository.loadProfile();
+      if (user.isSuperuser) {
+        await _clearSession();
+        state = const AuthState(status: AuthStatus.signedOut, error: MobileAdminAccessException());
+        return;
+      }
+      state = AuthState(status: AuthStatus.authenticated, user: user);
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.unauthorized) await _clearSession();
       state = AuthState(status: AuthStatus.signedOut, error: error);
@@ -73,9 +79,15 @@ class AuthController extends StateNotifier<AuthState> {
     final phone = state.phone;
     try {
       final session = await _repository.verifyOtp(phone: phone, code: code);
-      await _tokenStore.writeTokens(accessToken: session.accessToken, refreshToken: session.refreshToken);
       _api.setToken(session.accessToken);
-      state = AuthState(status: AuthStatus.authenticated, phone: phone, user: await _repository.loadProfile());
+      final user = await _repository.loadProfile();
+      if (user.isSuperuser) {
+        await _clearSession();
+        state = AuthState(status: AuthStatus.signedOut, phone: phone, error: const MobileAdminAccessException());
+        return;
+      }
+      await _tokenStore.writeTokens(accessToken: session.accessToken, refreshToken: session.refreshToken);
+      state = AuthState(status: AuthStatus.authenticated, phone: phone, user: user);
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.unauthorized) await _clearSession();
       state = AuthState(status: AuthStatus.otpRequested, phone: phone, error: error);

@@ -83,7 +83,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             const Divider(height: 32),
             Text(current.phone),
             if (current.email?.isNotEmpty == true) Text(current.email!),
-            if (current.isSuperuser) Text(AuthText.value(context, 'administrator')),
             ...current.organizations.map((organization) => ListTile(
                   title: Text(organization.name),
                   subtitle: Text('${AuthText.value(context, 'organizationRole')}: ${_organizationRole(context, organization.organizationType ?? organization.role)}'),

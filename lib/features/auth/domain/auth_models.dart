@@ -4,6 +4,10 @@ class AuthSession {
   final String? refreshToken;
 }
 
+class MobileAdminAccessException implements Exception {
+  const MobileAdminAccessException();
+}
+
 class OrganizationSummary {
   const OrganizationSummary({required this.id, required this.name, this.kind, this.role});
   final int id;

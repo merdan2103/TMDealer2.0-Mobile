@@ -17,6 +17,9 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(authControllerProvider);
     if (state.status == AuthStatus.restoring) return const Center(child: CircularProgressIndicator());
+    if (state.user?.isSuperuser == true) {
+      return PhonePage(onLocaleChanged: onLocaleChanged, error: const MobileAdminAccessException());
+    }
     if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged);
     if (state.status == AuthStatus.otpRequested) return OtpPage(onLocaleChanged: onLocaleChanged);
     return PhonePage(onLocaleChanged: onLocaleChanged, error: state.error);

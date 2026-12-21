@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/errors/api_error.dart';
+import '../domain/auth_models.dart';
 import '../../qr/domain/qr_errors.dart';
 import '../../qr/domain/qr_token.dart';
 
@@ -18,17 +19,8 @@ class AuthText {
       'firstName': {'ru': 'Имя', 'tk': 'Ady', 'en': 'First name'},
       'lastName': {'ru': 'Фамилия', 'tk': 'Familiýasy', 'en': 'Last name'},
       'email': {'ru': 'Электронная почта', 'tk': 'Elektron poçta', 'en': 'Email address'},
-      'administrator': {'ru': 'Центральный администратор', 'tk': 'Merkezi administrator', 'en': 'Central administrator'},
-      'admin': {'ru': 'Администрирование', 'tk': 'Dolandyryş', 'en': 'Administration'},
-      'adminUsersTab': {'ru': 'Пользователи', 'tk': 'Ulanyjylar', 'en': 'Users'},
-      'adminOrgTab': {'ru': 'Организации', 'tk': 'Guramalar', 'en': 'Organizations'},
-      'adminApplicationsTab': {'ru': 'Заявки', 'tk': 'Arzalar', 'en': 'Applications'},
-      'adminReason': {'ru': 'Причина действия (не менее 10 символов)', 'tk': 'Hereketiň sebäbi (iň az 10 nyşan)', 'en': 'Reason (at least 10 characters)'},
+      'mobileAdminBlocked': {'ru': 'Вход Администратора доступен только в веб-версии TMDealer', 'tk': 'Administrator girişi diňe TMDealer web wersiýasynda elýeterlidir', 'en': 'Administrator access is available only in the TMDealer web version'},
       'confirm': {'ru': 'Подтвердить', 'tk': 'Tassykla', 'en': 'Confirm'},
-      'adminActive': {'ru': 'Активен', 'tk': 'Işjeň', 'en': 'Active'},
-      'adminBlocked': {'ru': 'Заблокирован', 'tk': 'Bloklanan', 'en': 'Blocked'},
-      'adminOrgEnabled': {'ru': 'Активна', 'tk': 'Işjeň', 'en': 'Active'},
-      'adminOrgDisabled': {'ru': 'Неактивна', 'tk': 'Işjeň däl', 'en': 'Inactive'},
       'logout': {'ru': 'Выйти', 'tk': 'Çyk', 'en': 'Log out'},
       'retry': {'ru': 'Повторить', 'tk': 'Gaýtadan synanyş', 'en': 'Retry'},
       'empty': {'ru': 'Данных пока нет', 'tk': 'Maglumat ýok', 'en': 'No data yet'},
@@ -161,6 +153,7 @@ class AuthText {
         QrTokenError.wrongSite => 'qrWrongSite',
       });
     }
+    if (error is MobileAdminAccessException) return value(context, 'mobileAdminBlocked');
     if (error is ApiError && error.statusCode == 404 &&
         (error.endpoint?.contains('/qr/lookup/') == true || error.endpoint?.contains('/sales/scan/') == true)) {
       return value(context, 'qrNotFound');
