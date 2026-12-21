@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -246,10 +248,12 @@ class _BuyerQrPageState extends ConsumerState<BuyerQrPage> {
   final adapter = DeviceQrInputAdapter();
   final token = TextEditingController();
   Map<String, dynamic>? result;
+  Object? error;
   @override
-  void dispose() { adapter.dispose(); token.dispose(); super.dispose(); }
+  void dispose() { unawaited(adapter.dispose()); token.dispose(); super.dispose(); }
+  Future<void> _input(Future<String?> Function() action) async { try { final value = await action(); if (value != null && mounted) { token.text = value; await _lookup(value); } } catch (value) { if (mounted) setState(() => error = value); } }
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () async { final value = await adapter.scanCamera(context); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () async { final value = await adapter.pickImageFile(); if (value != null && mounted) { token.text = value; await _lookup(value); } }, icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), qrToken: token.text.trim(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [FilledButton.icon(onPressed: () => _input(() => adapter.scanCamera(context)), icon: const Icon(Icons.camera_alt), label: const Text('Сканировать камерой')), OutlinedButton.icon(onPressed: () => _input(adapter.pickImageFile), icon: const Icon(Icons.file_open), label: const Text('Загрузить QR из файла')), TextField(controller: token, decoration: const InputDecoration(labelText: 'QR token')), FilledButton(onPressed: () => _lookup(token.text.trim()), child: const Text('Проверить')), if (error != null) Text('$error'), if (result != null) Card(child: ListTile(title: Text('${result!['product_name'] ?? result!['name'] ?? 'Результат проверки'}'), subtitle: Text('${result!['status'] ?? ''}'))), if (result?['sale_id'] is num) FilledButton(onPressed: () async { await ref.read(salesRepositoryProvider).confirm((result!['sale_id'] as num).toInt(), qrToken: token.text.trim(), idempotencyKey: _key()); }, child: const Text('Подтвердить покупку'))]);
   Future<void> _lookup(String value) async { if (value.isEmpty) return; final valueResult = await ref.read(qrRepositoryProvider).lookup(value); if (mounted) setState(() => result = valueResult); }
 }
 

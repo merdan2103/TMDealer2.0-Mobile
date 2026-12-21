@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/errors/api_error.dart';
+import '../../qr/domain/qr_errors.dart';
 
 class AuthText {
   static String value(BuildContext context, String key) {
@@ -41,6 +42,10 @@ class AuthText {
       'history': {'ru': 'История', 'tk': 'Taryh', 'en': 'History'},
       'scan': {'ru': 'Проверить QR', 'tk': 'QR barla', 'en': 'Check QR'},
       'publicQr': {'ru': 'Проверить QR без входа', 'tk': 'Girmezden QR barla', 'en': 'Verify QR without signing in'},
+      'cameraPermission': {'ru': 'Разрешите доступ к камере в настройках Android и нажмите «Повторить».', 'tk': 'Android sazlamalarynda kamera rugsadyny beriň we «Gaýtadan synanyş» düwmesine basyň.', 'en': 'Allow camera access in Android settings, then tap Retry.'},
+      'cameraUnavailable': {'ru': 'Камера недоступна. Проверьте разрешение и попробуйте ещё раз.', 'tk': 'Kamera elýeterli däl. Rugsady barlap, täzeden synanyşyň.', 'en': 'The camera is unavailable. Check permission and try again.'},
+      'imageUnreadable': {'ru': 'Не удалось прочитать выбранное изображение.', 'tk': 'Saýlanan suraty okap bolmady.', 'en': 'The selected image could not be read.'},
+      'qrNoCode': {'ru': 'На изображении QR-код не найден.', 'tk': 'Suratda QR kod tapylmady.', 'en': 'No QR code was found in the image.'},
       'loading': {'ru': 'Загрузка…', 'tk': 'Ýüklenýär…', 'en': 'Loading…'},
       'refresh': {'ru': 'Обновить', 'tk': 'Täzelemek', 'en': 'Refresh'},
       'search': {'ru': 'Поиск', 'tk': 'Gözleg', 'en': 'Search'},
@@ -136,6 +141,14 @@ class AuthText {
 
   static String error(BuildContext context, Object error) {
     final language = Localizations.localeOf(context).languageCode;
+    if (error is QrInputException) {
+      return value(context, switch (error.code) {
+        QrInputError.cameraPermission => 'cameraPermission',
+        QrInputError.cameraUnavailable => 'cameraUnavailable',
+        QrInputError.imageUnreadable => 'imageUnreadable',
+        QrInputError.noCode => 'qrNoCode',
+      });
+    }
     final kind = error is ApiError ? error.kind : ApiErrorKind.unknown;
     const messages = <ApiErrorKind, Map<String, String>>{
       ApiErrorKind.network: {'ru': 'Нет соединения с интернетом.', 'tk': 'Internet birikmesi ýok.', 'en': 'No internet connection.'},
