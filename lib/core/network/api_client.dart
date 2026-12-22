@@ -90,7 +90,7 @@ class ApiClient {
       debugPrint('[QR API] ${request.method} ${request.url}');
     }
     try {
-      final future = _transport != null ? _transport!(request) : _client.send(request).then(http.Response.fromStream);
+      final future = _transport != null ? _transport(request) : _client.send(request).then(http.Response.fromStream);
       final response = await future.timeout(timeout);
       if (qrDiagnostic && kDebugMode) {
         debugPrint('[QR API] response status=${response.statusCode} body=${response.body}');
