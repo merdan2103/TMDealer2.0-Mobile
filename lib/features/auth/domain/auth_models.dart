@@ -157,7 +157,7 @@ class CurrentUser {
       email: json['email'] as String?,
       pendingEmail: json['pending_email'] as String?,
       emailVerified: json['email_verified'] == true,
-      emailStatus: json['email_status'] as String?,
+      emailStatus: json['email_status'] as String? ?? (json['email_verified'] == true && json['email'] != null ? 'verified' : json['pending_email'] != null ? 'pending' : json['email'] != null ? 'unverified' : 'missing'),
       avatarData: json['avatar_data'] as String?,
       address: json['address'] is Map ? Map<String, dynamic>.from(json['address'] as Map) : const {},
       preferences: json['preferences'] is Map ? Map<String, dynamic>.from(json['preferences'] as Map) : const {},
