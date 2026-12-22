@@ -122,6 +122,17 @@ jobs:
           gradle --version
           sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --list_installed | grep -E "platforms;android-${ANDROID_API_LEVEL}|build-tools;${ANDROID_BUILD_TOOLS}" || true
 
+      - name: Prepare temporary Gradle wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x android/gradlew ]]; then
+            printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_ROOT" "$ANDROID_SDK_ROOT" > android/local.properties
+            (cd android && gradle wrapper --gradle-version 9.5.0)
+            chmod +x android/gradlew
+          fi
+          test -x android/gradlew
+
       - name: Check versionCode and applicationId
         shell: bash
         run: |
