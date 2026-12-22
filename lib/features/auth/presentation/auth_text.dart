@@ -16,7 +16,7 @@ class AuthText {
       'verify': {'ru': 'Подтвердить', 'tk': 'Tassykla', 'en': 'Verify'},
       'resend': {'ru': 'Отправить код повторно', 'tk': 'Kody täzeden iber', 'en': 'Resend code'},
       'profile': {'ru': 'Профиль', 'tk': 'Profil', 'en': 'Profile'},
-      'personalData': {'ru': 'Личные данные', 'tk': 'Şahsy maglumatlar', 'en': 'Personal data'},
+      'profilePersonalData': {'ru': 'Личные данные', 'tk': 'Şahsy maglumatlar', 'en': 'Personal data'},
       'contactInfo': {'ru': 'Контактная информация', 'tk': 'Habarlaşmak maglumatlary', 'en': 'Contact information'},
       'address': {'ru': 'Адрес', 'tk': 'Salgysy', 'en': 'Address'},
       'country': {'ru': 'Страна', 'tk': 'Ýurt', 'en': 'Country'},
