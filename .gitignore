@@ -11,6 +11,10 @@ doc/api/
 # dotenv environment variables file
 .env*
 
+# Production signing material must never enter source control.
+.secrets/
+*.p12
+
 # Avoid committing generated Javascript files:
 *.dart.js
 # Produced by the --dump-info flag.

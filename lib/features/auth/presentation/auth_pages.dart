@@ -36,7 +36,7 @@ class _PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(title),
+          title: Text(title, style: const TextStyle(fontFamily: 'Comfortaa', fontSize: 20, fontWeight: FontWeight.w700, height: 1.14, letterSpacing: -.5)),
           actions: [
             PopupMenuButton<Locale>(
               onSelected: onLocaleChanged,
@@ -81,17 +81,31 @@ class _PhonePageState extends ConsumerState<PhonePage> {
   Widget build(BuildContext context) {
     if (widget.returnToPublic) {
       ref.listen<AuthState>(authControllerProvider, (previous, next) {
-        if (next.status == AuthStatus.authenticated && mounted) Navigator.of(context).pop();
+        if (!mounted) return;
+        final route = ModalRoute.of(context)!;
+        if (next.status == AuthStatus.otpRequested && previous?.status != AuthStatus.otpRequested && route.isCurrent) {
+          Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => OtpPage(onLocaleChanged: widget.onLocaleChanged),
+          )).then((_) {
+            if (mounted) ref.read(authControllerProvider.notifier).cancelOtp();
+          });
+        } else if (next.status == AuthStatus.authenticated) {
+          Navigator.of(context).popUntil((r) => r == route);
+          Navigator.of(context).pop();
+        } else if (next.status == AuthStatus.signedOut && previous?.status == AuthStatus.otpRequested) {
+          Navigator.of(context).popUntil((r) => r == route);
+        }
       });
     }
+    final error = widget.returnToPublic ? ref.watch(authControllerProvider).error : widget.error;
     return _PageFrame(
         title: AuthText.value(context, 'phoneTitle'),
         onLocaleChanged: widget.onLocaleChanged,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AuthText.value(context, 'phoneHint'))),
-          if (widget.error != null) ...[
+          if (error != null) ...[
             const SizedBox(height: 12),
-            Text(AuthText.error(context, widget.error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(AuthText.error(context, error), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 16),
           FilledButton(
@@ -172,7 +186,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           child: Text(_busy ? AuthText.value(context, 'loading') : AuthText.value(context, 'verify')),
         ),
         TextButton(
-          onPressed: _seconds == 0 ? () => ref.read(authControllerProvider.notifier).requestOtp(state.phone) : null,
+          onPressed: !_busy && _seconds == 0 ? () async {
+            setState(() => _busy = true);
+            await ref.read(authControllerProvider.notifier).requestOtp(state.phone);
+            if (!mounted) return;
+            _busy = false;
+            _syncTimer();
+          } : null,
           child: Text(_seconds == 0 ? AuthText.value(context, 'resend') : '${AuthText.value(context, 'resend')} ($_seconds)'),
         ),
       ]),

@@ -66,12 +66,21 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
+  void cancelOtp() {
+    if (state.status == AuthStatus.otpRequested) {
+      state = AuthState(status: AuthStatus.signedOut, phone: state.phone);
+    }
+  }
+
   Future<void> requestOtp(String phone) async {
+    final before = state;
     try {
       final seconds = await _repository.requestOtp(phone);
+      if (state != before) return;
       state = AuthState(status: AuthStatus.otpRequested, phone: phone, expiresAt: DateTime.now().add(Duration(seconds: seconds)));
     } catch (error) {
-      state = AuthState(status: AuthStatus.signedOut, phone: phone, error: error);
+      if (state != before) return;
+      state = before.copyWith(phone: phone, error: error);
     }
   }
 
@@ -90,9 +99,9 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(status: AuthStatus.authenticated, phone: phone, user: user);
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.unauthorized) await _clearSession();
-      state = AuthState(status: AuthStatus.otpRequested, phone: phone, error: error);
+      if (state.status == AuthStatus.otpRequested) state = state.copyWith(error: error);
     } catch (error) {
-      state = AuthState(status: AuthStatus.otpRequested, phone: phone, error: error);
+      if (state.status == AuthStatus.otpRequested) state = state.copyWith(error: error);
     }
   }
 
