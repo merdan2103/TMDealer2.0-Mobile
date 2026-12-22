@@ -236,7 +236,24 @@ class _VistaTitle extends StatelessWidget {
 
 class _Details extends StatelessWidget { const _Details({required this.text}); final String text; @override Widget build(BuildContext context) => Card(color: Colors.white.withOpacity(.72), child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.5, color: Color(0xFF092439))))); }
 class _VistaButton extends StatelessWidget { const _VistaButton({required this.label, required this.icon, required this.onPressed, this.outlined = false}); final String label; final IconData icon; final VoidCallback onPressed; final bool outlined; @override Widget build(BuildContext context) { final child = Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20), const SizedBox(width: 8), Text(label)]); return outlined ? OutlinedButton(onPressed: onPressed, child: child) : FilledButton(onPressed: onPressed, child: child); } }
-class _PublicFooter extends StatelessWidget { const _PublicFooter({required this.label}); final String label; @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 10), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('© 2026 TMDealer', style: TextStyle(color: Color(0xFF092439), fontWeight: FontWeight.w600)), Text(label, style: const TextStyle(color: Color(0xFF092439), fontWeight: FontWeight.w600))])); }
+class _PublicFooter extends StatelessWidget {
+  const _PublicFooter({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runAlignment: WrapAlignment.center,
+          spacing: 24,
+          runSpacing: 4,
+          children: [
+            const Text('© 2026 TMDealer', style: TextStyle(color: Color(0xFF092439), fontWeight: FontWeight.w600)),
+            Text(label, style: const TextStyle(color: Color(0xFF092439), fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
+}
 
 class _Avatar extends StatelessWidget { const _Avatar({required this.data, required this.size}); final String? data; final double size; @override Widget build(BuildContext context) { ImageProvider<Object>? image; final value = data ?? ''; if (value.startsWith('data:image/')) { final comma = value.indexOf(','); if (comma > 0) { try { image = MemoryImage(Uint8List.fromList(base64Decode(value.substring(comma + 1)))); } catch (_) {} } } return CircleAvatar(radius: size / 2, backgroundColor: const Color(0xFF1E293B), backgroundImage: image, child: image == null ? Icon(Icons.person_outline, size: size * .58, color: const Color(0xFFCBD5E1)) : null); } }
 
