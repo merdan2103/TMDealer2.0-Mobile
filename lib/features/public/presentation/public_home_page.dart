@@ -216,22 +216,20 @@ class _VistaTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 1100;
-    return RichText(
-      softWrap: true,
-      text: TextSpan(
-        style: TextStyle(
-          fontFamily: 'Comfortaa',
-          fontSize: compact ? 34 : 42,
-          height: 1.1,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF092439),
-          shadows: const [Shadow(color: Colors.white70, blurRadius: 3)],
-        ),
-        children: [
-          TextSpan(text: copy.title),
-          if (copy.accent.isNotEmpty) TextSpan(text: '\n${copy.accent}', style: const TextStyle(color: Color(0xFF005E55))),
-        ],
-      ),
+    final style = TextStyle(
+      fontFamily: 'Comfortaa',
+      fontSize: compact ? 34 : 42,
+      height: 1.1,
+      fontWeight: FontWeight.w700,
+      color: const Color(0xFF092439),
+      shadows: const [Shadow(color: Colors.white70, blurRadius: 3)],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(copy.title, softWrap: true, style: style),
+        if (copy.accent.isNotEmpty) Text(copy.accent, softWrap: true, style: style.copyWith(color: const Color(0xFF005E55))),
+      ],
     );
   }
 }
