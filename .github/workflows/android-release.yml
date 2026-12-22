@@ -1,0 +1,225 @@
+name: Android Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/mobile-full-workflow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+  JAVA_VERSION: '17'
+  ANDROID_API_LEVEL: '36'
+  ANDROID_BUILD_TOOLS: 36.0.0
+  ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/tmdealer-release.p12
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build-tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Verify toolchain
+        run: |
+          flutter --version
+          java -version
+          ./gradlew --version
+          sdkmanager --list_installed | grep -E "platforms;android-${ANDROID_API_LEVEL}|build-tools;${ANDROID_BUILD_TOOLS}" || true
+
+      - name: Check versionCode and applicationId
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          current_version_line="$(grep -E '^version:[[:space:]]+[^+]+\+[0-9]+' pubspec.yaml)"
+          current_version_name="$(sed -E 's/^version:[[:space:]]+([^+]+)\+[0-9]+.*$/\1/' <<<"$current_version_line")"
+          current_version_code="$(sed -E 's/^version:[[:space:]]+[^+]+\+([0-9]+).*$/\1/' <<<"$current_version_line")"
+          application_id="$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*$/\1/p' android/app/build.gradle.kts | head -n 1)"
+
+          test -n "$current_version_code"
+          test -n "$application_id"
+          test "$application_id" = "com.example.tmdealer_mobile"
+
+          previous_commit="$(git rev-parse HEAD^ 2>/dev/null || true)"
+          if [[ -n "$previous_commit" ]]; then
+            previous_version_line="$(git show "$previous_commit:pubspec.yaml" | grep -E '^version:[[:space:]]+[^+]+\+[0-9]+' || true)"
+            if [[ -n "$previous_version_line" ]]; then
+              previous_version_code="$(sed -E 's/^version:[[:space:]]+[^+]+\+([0-9]+).*$/\1/' <<<"$previous_version_line")"
+              if (( current_version_code <= previous_version_code )); then
+                echo "::error::versionCode must increase for every release: current=${current_version_code}, previous=${previous_version_code}."
+                exit 1
+              fi
+              echo "versionCode increased: ${previous_version_code} -> ${current_version_code}"
+            fi
+          fi
+
+          {
+            echo "APPLICATION_ID=$application_id"
+            echo "VERSION_NAME=$current_version_name"
+            echo "VERSION_CODE=$current_version_code"
+          } >> "$GITHUB_ENV"
+          {
+            echo "### Build metadata"
+            echo "- applicationId: \`$application_id\`"
+            echo "- versionName: \`$current_version_name\`"
+            echo "- versionCode: \`$current_version_code\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check repository diff
+        run: git diff --check
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Prepare release signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$KEYSTORE_BASE64" ]] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [[ -n "$KEYSTORE_PASSWORD" ]] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [[ -n "$KEY_ALIAS" ]] || missing+=(ANDROID_KEY_ALIAS)
+          [[ -n "$KEY_PASSWORD" ]] || missing+=(ANDROID_KEY_PASSWORD)
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing required GitHub Actions secret(s): %s\n' "${missing[*]}"
+            exit 1
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+
+          umask 077
+          cat > android/key.properties <<EOF
+          storeFile=$ANDROID_KEYSTORE_PATH
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          storeType=PKCS12
+          EOF
+          sed -i 's/^          //' android/key.properties
+
+      - name: Build release APK
+        run: flutter build apk --release --dart-define=TMDEALER_API_BASE_URL=https://tmdealer.nstruebel.com/api
+
+      - name: Build release AAB
+        run: flutter build appbundle --release --dart-define=TMDEALER_API_BASE_URL=https://tmdealer.nstruebel.com/api
+
+      - name: Verify release signatures and prepare artifacts
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk_path="build/app/outputs/flutter-apk/app-release.apk"
+          aab_path="build/app/outputs/bundle/release/app-release.aab"
+          apksigner_path="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}/apksigner"
+          test -x "$apksigner_path"
+
+          keytool_fingerprint="$(keytool -list -v \
+            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" | \
+            awk -F': ' '/^[[:space:]]*SHA256:/{print $2; exit}')"
+          test -n "$keytool_fingerprint"
+
+          "$apksigner_path" verify --verbose --print-certs "$apk_path" > "$RUNNER_TEMP/apk-signature.txt"
+          apk_fingerprint="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          test -n "$apk_fingerprint"
+          test "$apk_fingerprint" = "$keytool_fingerprint"
+
+          jarsigner -verify "$aab_path" > "$RUNNER_TEMP/aab-signature.txt" 2>&1
+          grep -q 'jar verified' "$RUNNER_TEMP/aab-signature.txt"
+          aab_fingerprint="$(keytool -printcert -jarfile "$aab_path" | awk -F': ' '/SHA256:/{print $2; exit}')"
+          test -n "$aab_fingerprint"
+          test "$aab_fingerprint" = "$keytool_fingerprint"
+
+          mkdir -p artifacts
+          cp "$apk_path" artifacts/app-release.apk
+          cp "$aab_path" artifacts/app-release.aab
+          sha256sum artifacts/app-release.apk artifacts/app-release.aab > artifacts/checksums.txt
+          cat > artifacts/build-report.txt <<EOF
+          workflow=Android Release
+          commit=${GITHUB_SHA}
+          branch=${GITHUB_REF_NAME}
+          applicationId=${APPLICATION_ID}
+          versionName=${VERSION_NAME}
+          versionCode=${VERSION_CODE}
+          releaseCertificateSHA256=${keytool_fingerprint}
+          apkSignature=verified
+          aabSignature=verified
+          EOF
+          sed -i 's/^          //' artifacts/build-report.txt
+          {
+            echo "### Release verification"
+            echo "- APK signature: verified against the configured release certificate"
+            echo "- AAB signature: verified against the configured release certificate"
+            echo "- Release certificate SHA-256: \`$keytool_fingerprint\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmdealer-android-release-${{ github.run_number }}
+          path: |
+            artifacts/app-release.apk
+            artifacts/app-release.aab
+            artifacts/checksums.txt
+            artifacts/build-report.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f -- android/key.properties "$ANDROID_KEYSTORE_PATH"
