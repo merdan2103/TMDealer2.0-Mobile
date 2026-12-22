@@ -153,6 +153,12 @@ void main() {
       ),
     );
     await tester.pump();
+    // Authenticated users now start on the public Vista home. Open the
+    // account menu and enter the cabinet before checking its drawer.
+    await tester.tap(find.byTooltip('Меню аккаунта'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Личный кабинет'));
+    await tester.pumpAndSettle();
     final scaffoldState = tester.state<ScaffoldState>(find.byKey(const Key('workspace-scaffold')));
     scaffoldState.openDrawer();
     await tester.pump();

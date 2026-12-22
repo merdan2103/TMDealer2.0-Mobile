@@ -36,7 +36,9 @@ class PublicVistaPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final copy = PublicCopy.of(context, section);
-    final mobile = MediaQuery.sizeOf(context).width < 720;
+    // Keep the compact public layout on phones and tablets; full desktop
+    // navigation starts only when all links and account actions fit.
+    final mobile = MediaQuery.sizeOf(context).width < 1100;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
@@ -87,13 +89,54 @@ class _PublicHeader extends ConsumerWidget {
           ? FilledButton(onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PhonePage(onLocaleChanged: onLocaleChanged, returnToPublic: true))), child: Text(_t(context, 'login')))
           : IconButton(tooltip: _t(context, 'accountMenu'), onPressed: () => _accountMenu(context, ref), icon: _Avatar(data: user!.avatarData, size: 40)),
     ]);
-    return Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 8 : 28, vertical: mobile ? 4 : 10), child: Row(children: [
-      if (mobile) IconButton(icon: const Icon(Icons.menu, color: Color(0xFF092439)), onPressed: () => _navigation(context)),
-      if (mobile) const Spacer(), brand, if (mobile) const Spacer(),
-      if (!mobile) const Spacer(),
-      if (!mobile) _DesktopNav(section: section, onSelected: (value) => _openSection(context, value)),
-      if (!mobile) const SizedBox(width: 10), actions,
-    ]));
+    final compactActions = Row(mainAxisSize: MainAxisSize.min, children: [
+      PopupMenuButton<Locale>(
+        tooltip: 'Language',
+        onSelected: onLocaleChanged,
+        padding: EdgeInsets.zero,
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: Locale('ru'), child: Text('RU')),
+          PopupMenuItem(value: Locale('tk'), child: Text('TM')),
+          PopupMenuItem(value: Locale('en'), child: Text('EN')),
+        ],
+        child: Text(
+          Localizations.localeOf(context).languageCode == 'tk'
+              ? 'TM'
+              : Localizations.localeOf(context).languageCode.toUpperCase(),
+          style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF092439)),
+        ),
+      ),
+      user == null
+          ? FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PhonePage(onLocaleChanged: onLocaleChanged, returnToPublic: true))),
+              child: Text(_t(context, 'login')),
+            )
+          : IconButton(
+              tooltip: _t(context, 'accountMenu'),
+              onPressed: () => _accountMenu(context, ref),
+              icon: _Avatar(data: user!.avatarData, size: 40),
+            ),
+    ]);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 8 : 28, vertical: mobile ? 4 : 10),
+      child: mobile
+          ? Row(children: [
+              IconButton(icon: const Icon(Icons.menu, color: Color(0xFF092439)), onPressed: () => _navigation(context)),
+              Expanded(child: Center(child: brand)),
+              compactActions,
+            ])
+          : Row(children: [
+              brand,
+              const Spacer(),
+              _DesktopNav(section: section, onSelected: (value) => _openSection(context, value)),
+              const SizedBox(width: 10),
+              actions,
+            ]),
+    );
   }
 
   void _openSection(BuildContext context, PublicSection value) {
