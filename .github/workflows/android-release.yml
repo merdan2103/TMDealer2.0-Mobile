@@ -186,7 +186,12 @@ jobs:
             exit 1
           fi
 
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tmdealer-release.p12"
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tmdealer-release.p12"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is present but is not valid base64. The keystore was not used."
+            rm -f -- "$RUNNER_TEMP/tmdealer-release.p12"
+            exit 1
+          fi
+          test -s "$RUNNER_TEMP/tmdealer-release.p12"
           chmod 600 "$RUNNER_TEMP/tmdealer-release.p12"
 
           umask 077
