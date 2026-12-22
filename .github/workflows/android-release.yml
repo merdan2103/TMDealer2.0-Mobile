@@ -70,7 +70,7 @@ jobs:
         run: |
           flutter --version
           java -version
-          ./android/gradlew --version
+          gradle --version
           sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --list_installed | grep -E "platforms;android-${ANDROID_API_LEVEL}|build-tools;${ANDROID_BUILD_TOOLS}" || true
 
       - name: Check versionCode and applicationId
