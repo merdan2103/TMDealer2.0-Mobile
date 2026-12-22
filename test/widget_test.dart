@@ -128,19 +128,21 @@ void main() {
     expect(find.byIcon(Icons.check), findsNothing);
     expect(find.byIcon(Icons.circle_outlined), findsNothing);
 
-    await tester.tap(find.text('Возможности'));
-    await tester.pumpAndSettle();
-    expect(find.text('Возможности'), findsWidgets);
-
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Главная'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(
-      find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
-      findsOneWidget,
-    );
+    for (final label in ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты']) {
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      if (label == 'Главная') {
+        expect(
+          find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
+          findsOneWidget,
+        );
+      } else {
+        expect(find.text(label), findsWidgets);
+      }
+    }
   });
 
   testWidgets('English locale renders localized text without exception', (tester) async {
