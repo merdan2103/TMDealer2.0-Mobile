@@ -53,6 +53,21 @@ jobs:
           fi
           echo "All four release secrets are available to this release job. Values were not printed."
 
+      - name: Validate keystore base64 payload without exposing data
+        shell: bash
+        env:
+          CHECK_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          tmp_file="$(mktemp)"
+          trap 'rm -f -- "$tmp_file"' EXIT
+          if ! printf '%s' "$CHECK_KEYSTORE_BASE64" | base64 --decode > "$tmp_file"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64; release build was blocked."
+            exit 1
+          fi
+          test -s "$tmp_file"
+          echo "Keystore base64 decoded successfully; payload was not printed."
+
   release:
     needs: secrets-diagnostic
     runs-on: ubuntu-latest
