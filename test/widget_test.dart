@@ -100,7 +100,10 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('TMDealer'), findsWidgets);
-    expect(find.text('Проверяйте подлинность.'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
+      findsOneWidget,
+    );
     expect(find.text('Сканировать QR-код'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });

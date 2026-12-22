@@ -213,7 +213,27 @@ class _DesktopBody extends StatelessWidget {
 
 class _VistaTitle extends StatelessWidget {
   const _VistaTitle({required this.copy}); final PublicCopy copy;
-  @override Widget build(BuildContext context) => RichText(text: TextSpan(style: const TextStyle(fontFamily: 'Comfortaa', fontSize: 42, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF092439), shadows: [Shadow(color: Colors.white70, blurRadius: 3)]), children: [TextSpan(text: copy.title), if (copy.accent.isNotEmpty) TextSpan(text: '\n${copy.accent}', style: const TextStyle(color: Color(0xFF005E55)))]));
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 1100;
+    return RichText(
+      softWrap: true,
+      text: TextSpan(
+        style: TextStyle(
+          fontFamily: 'Comfortaa',
+          fontSize: compact ? 34 : 42,
+          height: 1.1,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF092439),
+          shadows: const [Shadow(color: Colors.white70, blurRadius: 3)],
+        ),
+        children: [
+          TextSpan(text: copy.title),
+          if (copy.accent.isNotEmpty) TextSpan(text: '\n${copy.accent}', style: const TextStyle(color: Color(0xFF005E55))),
+        ],
+      ),
+    );
+  }
 }
 
 class _Details extends StatelessWidget { const _Details({required this.text}); final String text; @override Widget build(BuildContext context) => Card(color: Colors.white.withOpacity(.72), child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.5, color: Color(0xFF092439))))); }
