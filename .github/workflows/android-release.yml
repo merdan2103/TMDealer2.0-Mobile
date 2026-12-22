@@ -18,7 +18,6 @@ env:
   JAVA_VERSION: '17'
   ANDROID_API_LEVEL: '36'
   ANDROID_BUILD_TOOLS: 36.0.0
-  ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/tmdealer-release.p12
 
 jobs:
   release:
@@ -134,12 +133,12 @@ jobs:
             exit 1
           fi
 
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tmdealer-release.p12"
+          chmod 600 "$RUNNER_TEMP/tmdealer-release.p12"
 
           umask 077
           cat > android/key.properties <<EOF
-          storeFile=$ANDROID_KEYSTORE_PATH
+          storeFile=$RUNNER_TEMP/tmdealer-release.p12
           storePassword=$KEYSTORE_PASSWORD
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
@@ -166,7 +165,7 @@ jobs:
           test -x "$apksigner_path"
 
           keytool_fingerprint="$(keytool -list -v \
-            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -keystore "$RUNNER_TEMP/tmdealer-release.p12" \
             -storepass "$KEYSTORE_PASSWORD" \
             -alias "$KEY_ALIAS" | \
             awk -F': ' '/^[[:space:]]*SHA256:/{print $2; exit}')"
@@ -222,4 +221,4 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f -- android/key.properties "$ANDROID_KEYSTORE_PATH"
+          rm -f -- android/key.properties "$RUNNER_TEMP/tmdealer-release.p12"
