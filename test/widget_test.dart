@@ -128,9 +128,12 @@ void main() {
     expect(find.byIcon(Icons.check), findsNothing);
     expect(find.byIcon(Icons.circle_outlined), findsNothing);
 
-    for (final label in ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты']) {
-      await tester.tap(find.byIcon(Icons.menu));
-      await tester.pumpAndSettle();
+    const menuLabels = ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты'];
+    for (final label in menuLabels) {
+      if (label != 'Главная') {
+        await tester.tap(find.byIcon(Icons.menu));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
