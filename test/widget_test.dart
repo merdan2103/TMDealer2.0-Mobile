@@ -15,7 +15,6 @@ import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
 import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
-import 'package:tmdealer_mobile/features/public/presentation/public_home_page.dart';
 import 'package:tmdealer_mobile/features/warehouse/data/warehouse_repository.dart';
 import 'package:tmdealer_mobile/features/workspace/presentation/workspace_pages.dart';
 
