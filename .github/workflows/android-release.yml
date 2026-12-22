@@ -127,7 +127,15 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -x android/gradlew ]]; then
-            printf '#!/usr/bin/env bash\nset -euo pipefail\nexec gradle "$@"\n' > android/gradlew
+            wrapper_project="$RUNNER_TEMP/gradle-wrapper-project"
+            mkdir -p "$wrapper_project"
+            printf 'rootProject.name = "gradle-wrapper-project"\n' > "$wrapper_project/settings.gradle"
+            printf 'plugins { id "base" }\n' > "$wrapper_project/build.gradle"
+            gradle -p "$wrapper_project" wrapper --gradle-version 9.3.1
+            cp "$wrapper_project/gradlew" android/gradlew
+            cp "$wrapper_project/gradlew.bat" android/gradlew.bat
+            cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" android/gradle/wrapper/gradle-wrapper.jar
+            cp "$wrapper_project/gradle/wrapper/gradle-wrapper.properties" android/gradle/wrapper/gradle-wrapper.properties
             chmod +x android/gradlew
           fi
           test -x android/gradlew
