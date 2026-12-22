@@ -64,7 +64,6 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   }
 
   void _select(WorkspaceSection section) {
-    Navigator.of(context).maybePop();
     setState(() => _selected = section);
   }
 }
@@ -79,7 +78,7 @@ class _WorkspaceNavigation extends StatelessWidget {
         selectedIndex: sections.indexWhere((item) => item.section == selected),
         onDestinationSelected: (index) => onSelected(sections[index].section),
         labelType: NavigationRailLabelType.all,
-        destinations: sections.map((item) => NavigationRailDestination(icon: const Icon(Icons.circle_outlined), selectedIcon: const Icon(Icons.circle), label: Text(AuthText.value(context, item.title)))).toList(),
+        destinations: sections.map((item) => NavigationRailDestination(icon: const SizedBox.shrink(), selectedIcon: const SizedBox.shrink(), label: Text(AuthText.value(context, item.title)))).toList(),
       );
 }
 
@@ -95,8 +94,13 @@ class _WorkspaceDrawer extends StatelessWidget {
               .map(
                 (item) => ListTile(
                   selected: item.section == selected,
+                  selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
+                  selectedColor: Theme.of(context).colorScheme.onPrimaryContainer,
                   title: Text(AuthText.value(context, item.title)),
-                  onTap: () => onSelected(item.section),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onSelected(item.section);
+                  },
                 ),
               )
               .toList(),

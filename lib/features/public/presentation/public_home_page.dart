@@ -80,10 +80,11 @@ class _PublicHeader extends ConsumerWidget {
     ]);
     final actions = Row(mainAxisSize: MainAxisSize.min, children: [
       PopupMenuButton<Locale>(
-        tooltip: 'Language', onSelected: onLocaleChanged,
+        tooltip: 'Language', padding: EdgeInsets.zero, onSelected: onLocaleChanged,
         itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('RU')), PopupMenuItem(value: Locale('tk'), child: Text('TM')), PopupMenuItem(value: Locale('en'), child: Text('EN'))],
         child: Text(Localizations.localeOf(context).languageCode == 'tk' ? 'TM' : Localizations.localeOf(context).languageCode.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF092439))),
       ),
+      const SizedBox(width: 8),
       user == null
           ? FilledButton(onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PhonePage(onLocaleChanged: onLocaleChanged, returnToPublic: true))), child: Text(_t(context, 'login')))
           : IconButton(tooltip: _t(context, 'accountMenu'), onPressed: () => _accountMenu(context, ref), icon: _Avatar(data: user!.avatarData, size: 40)),
@@ -105,6 +106,7 @@ class _PublicHeader extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF092439)),
         ),
       ),
+      const SizedBox(width: 8),
       user == null
           ? FilledButton(
               style: FilledButton.styleFrom(
@@ -125,7 +127,8 @@ class _PublicHeader extends ConsumerWidget {
       child: mobile
           ? Row(children: [
               IconButton(icon: const Icon(Icons.menu, color: Color(0xFF092439)), onPressed: () => _navigation(context)),
-              Expanded(child: Center(child: brand)),
+              Flexible(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: brand))),
+              const SizedBox(width: 4),
               compactActions,
             ])
           : Row(children: [
@@ -139,12 +142,27 @@ class _PublicHeader extends ConsumerWidget {
   }
 
   void _openSection(BuildContext context, PublicSection value) {
-    if (value == PublicSection.home) return;
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PublicVistaPage(section: value, user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged)));
+    if (value == section) return;
+    Navigator.of(context).pushReplacement<void>(MaterialPageRoute(builder: (_) => PublicVistaPage(section: value, user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged)));
   }
 
   Future<void> _navigation(BuildContext context) async {
-    final value = await showModalBottomSheet<PublicSection>(context: context, showDragHandle: true, builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: PublicSection.values.map((item) => ListTile(selected: item == section, leading: Icon(item == section ? Icons.check : Icons.circle_outlined), title: Text(PublicCopy.label(context, item)), onTap: () => Navigator.pop(context, item))).toList())));
+    final value = await showModalBottomSheet<PublicSection>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: PublicSection.values.map((item) => ListTile(
+            selected: item == section,
+            selectedTileColor: const Color(0xFFE2F3F1),
+            selectedColor: const Color(0xFF005E55),
+            title: Text(PublicCopy.label(context, item)),
+            onTap: () => Navigator.pop(context, item),
+          )).toList(),
+        ),
+      ),
+    );
     if (!context.mounted || value == null || value == section) return;
     _openSection(context, value);
   }
@@ -206,7 +224,7 @@ class _DesktopBody extends StatelessWidget {
   final PublicCopy copy; final bool isHome; final VoidCallback onScan; final VoidCallback onUpload;
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(copy.created, style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Color(0xFF005E55))), const SizedBox(height: 10), _VistaTitle(copy: copy), const SizedBox(height: 14), Text(copy.description, style: const TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w600, height: 1.4, color: Color(0xFF092439))), if (isHome) ...[const SizedBox(height: 20), Row(children: [_VistaButton(label: copy.scan, icon: Icons.qr_code_scanner, onPressed: onScan), const SizedBox(width: 10), _VistaButton(label: copy.upload, icon: Icons.file_upload_outlined, outlined: true, onPressed: onUpload)])] else ...[const SizedBox(height: 18), _Details(text: copy.body)] ])), if (isHome) const SizedBox(width: 16), if (isHome) Expanded(child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset('assets/vista/products-small.webp', fit: BoxFit.contain))),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(copy.created, style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Color(0xFF005E55))), const SizedBox(height: 10), _VistaTitle(copy: copy), const SizedBox(height: 14), Text(copy.description, style: const TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w600, height: 1.4, color: Color(0xFF092439))), if (isHome) ...[const SizedBox(height: 20), Row(children: [_VistaButton(label: copy.scan, icon: Icons.qr_code_scanner, onPressed: onScan, width: 210), const SizedBox(width: 10), _VistaButton(label: copy.upload, icon: Icons.file_upload_outlined, outlined: true, onPressed: onUpload, width: 210)])] else ...[const SizedBox(height: 18), _Details(text: copy.body)] ])), if (isHome) const SizedBox(width: 16), if (isHome) Expanded(child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset('assets/vista/products-small.webp', fit: BoxFit.contain))),
   ]);
 }
 
@@ -233,8 +251,52 @@ class _VistaTitle extends StatelessWidget {
   }
 }
 
-class _Details extends StatelessWidget { const _Details({required this.text}); final String text; @override Widget build(BuildContext context) => Card(color: Colors.white.withOpacity(.72), child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.5, color: Color(0xFF092439))))); }
-class _VistaButton extends StatelessWidget { const _VistaButton({required this.label, required this.icon, required this.onPressed, this.outlined = false}); final String label; final IconData icon; final VoidCallback onPressed; final bool outlined; @override Widget build(BuildContext context) { final child = Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20), const SizedBox(width: 8), Text(label)]); return outlined ? OutlinedButton(onPressed: onPressed, child: child) : FilledButton(onPressed: onPressed, child: child); } }
+class _Details extends StatelessWidget { const _Details({required this.text}); final String text; @override Widget build(BuildContext context) => Card(color: Colors.white.withOpacity(.72), child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.5, letterSpacing: .05, color: Color(0xFF092439))))); }
+
+class _VistaButton extends StatelessWidget {
+  const _VistaButton({required this.label, required this.icon, required this.onPressed, this.outlined = false, this.width});
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool outlined;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20), const SizedBox(width: 8), Flexible(child: Text(label, overflow: TextOverflow.ellipsis))]);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final textStyle = const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: .1);
+    final button = outlined
+        ? OutlinedButton(
+            onPressed: onPressed,
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size.zero,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              backgroundColor: const Color.fromRGBO(255, 255, 255, .76),
+              foregroundColor: const Color(0xFF092439),
+              side: const BorderSide(color: Color(0xFF0D827A), width: 1.2),
+              shape: shape,
+              textStyle: textStyle,
+            ),
+            child: child,
+          )
+        : FilledButton(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              minimumSize: Size.zero,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              backgroundColor: const Color.fromRGBO(0, 94, 85, .88),
+              foregroundColor: Colors.white,
+              shape: shape,
+              textStyle: textStyle,
+            ),
+            child: child,
+          );
+    return SizedBox(width: width, height: 50, child: button);
+  }
+}
 class _PublicFooter extends StatelessWidget {
   const _PublicFooter({required this.label});
   final String label;

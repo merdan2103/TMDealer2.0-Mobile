@@ -15,6 +15,7 @@ import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
 import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
+import 'package:tmdealer_mobile/features/public/presentation/public_home_page.dart';
 import 'package:tmdealer_mobile/features/warehouse/data/warehouse_repository.dart';
 import 'package:tmdealer_mobile/features/workspace/presentation/workspace_pages.dart';
 
@@ -113,6 +114,34 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('TMDealer-e giriş'), findsOneWidget);
+  });
+
+  testWidgets('Vista mobile menu navigates home and uses color-only selection', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpApp(tester);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    for (final label in ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNothing);
+
+    await tester.tap(find.text('Возможности'));
+    await tester.pumpAndSettle();
+    expect(find.text('Возможности'), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Главная'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('English locale renders localized text without exception', (tester) async {
