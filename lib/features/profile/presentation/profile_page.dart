@@ -10,15 +10,17 @@ import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/auth_text.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
-  const ProfilePage({super.key, required this.user, required this.onLocaleChanged});
+  const ProfilePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
+  final ValueChanged<ThemeMode> onThemeChanged;
   @override ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   late final TextEditingController firstName, lastName, email, country, city, address;
   bool editing = false, saving = false, removeAvatar = false;
+  ThemeMode selectedTheme = ThemeMode.system;
   String? avatarData;
   Object? error;
 
@@ -33,6 +35,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     city = TextEditingController(text: '${user.address['city'] ?? ''}');
     address = TextEditingController(text: '${user.address['line'] ?? ''}');
     avatarData = user.avatarData;
+    selectedTheme = switch (user.preferences['theme']) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system };
   }
 
   @override
@@ -69,8 +72,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       await ref.read(authControllerProvider.notifier).updateProfile(
         firstName: firstName.text.trim(), lastName: lastName.text.trim(), email: email.text.trim(),
         address: {'country': country.text.trim(), 'city': city.text.trim(), 'line': address.text.trim()},
-        avatarData: removeAvatar ? null : avatarData, removeAvatar: removeAvatar,
+        avatarData: removeAvatar ? null : avatarData, removeAvatar: removeAvatar, preferences: {'theme': selectedTheme.name},
       );
+      widget.onThemeChanged(selectedTheme);
       if (mounted) setState(() { editing = false; removeAvatar = false; });
     } catch (value) { if (mounted) setState(() => error = value); }
     finally { if (mounted) setState(() => saving = false); }
@@ -91,6 +95,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       ]))),
       if (editing) ...[
         _field(firstName, 'firstName'), _field(lastName, 'lastName'), _field(email, 'email', type: TextInputType.emailAddress), _field(country, 'country'), _field(city, 'city'), _field(address, 'address'),
+        DropdownButtonFormField<ThemeMode>(value: selectedTheme, decoration: InputDecoration(labelText: AuthText.value(context, 'theme')), items: [DropdownMenuItem(value: ThemeMode.system, child: Text(AuthText.value(context, 'themeSystem'))), DropdownMenuItem(value: ThemeMode.light, child: Text(AuthText.value(context, 'themeLight'))), DropdownMenuItem(value: ThemeMode.dark, child: Text(AuthText.value(context, 'themeDark')))], onChanged: (value) => setState(() => selectedTheme = value ?? ThemeMode.system)),
         Row(children: [OutlinedButton.icon(onPressed: _chooseAvatar, icon: const Icon(Icons.photo), label: Text(AuthText.value(context, 'changeAvatar'))), const SizedBox(width: 8), if (avatar != null) TextButton(onPressed: () => setState(() { avatarData = null; removeAvatar = true; }), child: Text(AuthText.value(context, 'removeAvatar')))]),
         if (error != null) Text(AuthText.error(context, error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
         Row(children: [Expanded(child: OutlinedButton(onPressed: saving ? null : () => setState(() { editing = false; error = null; }), child: Text(AuthText.value(context, 'cancel')))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: saving ? null : _save, child: Text(saving ? AuthText.value(context, 'loading') : AuthText.value(context, 'save'))))]),

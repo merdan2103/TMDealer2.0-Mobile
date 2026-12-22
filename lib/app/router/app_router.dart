@@ -8,13 +8,14 @@ class AppRouter {
   static Route<void> onGenerateRoute(
     RouteSettings settings, {
     required ValueChanged<Locale> onLocaleChanged,
+    required ValueChanged<ThemeMode> onThemeChanged,
   }) {
     switch (settings.name) {
       case home:
       default:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => AuthGate(onLocaleChanged: onLocaleChanged),
+          builder: (_) => AuthGate(onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged),
         );
     }
   }

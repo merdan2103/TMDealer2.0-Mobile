@@ -9,9 +9,10 @@ import '../domain/workspace_models.dart';
 import 'operation_pages.dart';
 
 class WorkspacePage extends ConsumerStatefulWidget {
-  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged});
+  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
+  final ValueChanged<ThemeMode> onThemeChanged;
   @override
   ConsumerState<WorkspacePage> createState() => _WorkspacePageState();
 }
@@ -24,7 +25,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onNavigate: _select);
+    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onThemeChanged: widget.onThemeChanged, onNavigate: _select);
     return Scaffold(
       key: const Key('workspace-scaffold'),
       appBar: AppBar(
@@ -99,15 +100,16 @@ class _WorkspaceDrawer extends StatelessWidget {
 }
 
 class _WorkspaceContent extends ConsumerWidget {
-  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onNavigate});
+  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onThemeChanged, required this.onNavigate});
   final WorkspaceItem item;
   final CurrentUser user;
   final VoidCallback onLogout;
   final ValueChanged<Locale> onLocaleChanged;
+  final ValueChanged<ThemeMode> onThemeChanged;
   final ValueChanged<WorkspaceSection> onNavigate;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged);
+    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged);
     return OperationPage(section: item.section, user: user, onLogout: onLogout, onNavigate: onNavigate);
   }
 }

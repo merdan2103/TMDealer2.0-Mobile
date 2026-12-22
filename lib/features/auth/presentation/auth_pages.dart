@@ -10,8 +10,9 @@ import '../../workspace/presentation/workspace_page.dart';
 import '../../workspace/presentation/workspace_pages.dart';
 
 class AuthGate extends ConsumerWidget {
-  const AuthGate({super.key, required this.onLocaleChanged});
+  const AuthGate({super.key, required this.onLocaleChanged, required this.onThemeChanged});
   final ValueChanged<Locale> onLocaleChanged;
+  final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +21,7 @@ class AuthGate extends ConsumerWidget {
     if (state.user?.isSuperuser == true) {
       return PhonePage(onLocaleChanged: onLocaleChanged, error: const MobileAdminAccessException());
     }
-    if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged);
+    if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged);
     if (state.status == AuthStatus.otpRequested) return OtpPage(onLocaleChanged: onLocaleChanged);
     return PhonePage(onLocaleChanged: onLocaleChanged, error: state.error);
   }
