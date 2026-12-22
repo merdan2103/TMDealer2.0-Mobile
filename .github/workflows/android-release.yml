@@ -36,17 +36,17 @@ jobs:
       - name: Check secret presence without exposing values
         shell: bash
         env:
-          HAS_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-          HAS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
-          HAS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
-          HAS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          CHECK_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CHECK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CHECK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CHECK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           missing=()
-          [[ "$HAS_KEYSTORE_BASE64" == "true" ]] || missing+=(ANDROID_KEYSTORE_BASE64)
-          [[ "$HAS_KEYSTORE_PASSWORD" == "true" ]] || missing+=(ANDROID_KEYSTORE_PASSWORD)
-          [[ "$HAS_KEY_ALIAS" == "true" ]] || missing+=(ANDROID_KEY_ALIAS)
-          [[ "$HAS_KEY_PASSWORD" == "true" ]] || missing+=(ANDROID_KEY_PASSWORD)
+          (( ${#CHECK_KEYSTORE_BASE64} > 0 )) || missing+=(ANDROID_KEYSTORE_BASE64)
+          (( ${#CHECK_KEYSTORE_PASSWORD} > 0 )) || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          (( ${#CHECK_KEY_ALIAS} > 0 )) || missing+=(ANDROID_KEY_ALIAS)
+          (( ${#CHECK_KEY_PASSWORD} > 0 )) || missing+=(ANDROID_KEY_PASSWORD)
           if (( ${#missing[@]} > 0 )); then
             echo "::error::Repository secrets unavailable to this workflow: ${missing[*]}"
             exit 1
