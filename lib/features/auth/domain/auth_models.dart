@@ -8,6 +8,33 @@ class MobileAdminAccessException implements Exception {
   const MobileAdminAccessException();
 }
 
+class SessionRevokedException implements Exception {
+  const SessionRevokedException();
+}
+
+class UserSessionInfo {
+  const UserSessionInfo({required this.id, this.deviceName, this.platform, this.clientName = 'TMDealer', this.ipAddress, required this.createdAt, required this.lastActivityAt, this.current = false});
+  final String id;
+  final String? deviceName;
+  final String? platform;
+  final String clientName;
+  final String? ipAddress;
+  final DateTime? createdAt;
+  final DateTime? lastActivityAt;
+  final bool current;
+
+  factory UserSessionInfo.fromJson(Map<String, dynamic> json) => UserSessionInfo(
+    id: json['session_id'] as String? ?? '',
+    deviceName: json['device_name'] as String?,
+    platform: json['platform'] as String?,
+    clientName: json['client_name'] as String? ?? 'TMDealer',
+    ipAddress: json['ip_address'] as String?,
+    createdAt: DateTime.tryParse('${json['created_at'] ?? ''}'),
+    lastActivityAt: DateTime.tryParse('${json['last_activity_at'] ?? ''}'),
+    current: json['current'] == true,
+  );
+}
+
 class OrganizationSummary {
   const OrganizationSummary({required this.id, required this.name, this.kind, this.role});
   final int id;

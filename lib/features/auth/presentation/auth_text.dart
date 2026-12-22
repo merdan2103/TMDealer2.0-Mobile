@@ -20,7 +20,9 @@ class AuthText {
       'contactInfo': {'ru': 'Контактная информация', 'tk': 'Habarlaşmak maglumatlary', 'en': 'Contact information'},
       'address': {'ru': 'Адрес', 'tk': 'Salgysy', 'en': 'Address'},
       'country': {'ru': 'Страна', 'tk': 'Ýurt', 'en': 'Country'},
+      'region': {'ru': 'Область / велаят', 'tk': 'Welaýat / sebit', 'en': 'Region / province'},
       'city': {'ru': 'Город / населённый пункт', 'tk': 'Şäher / ilatly ýer', 'en': 'City / locality'},
+      'postal': {'ru': 'Почтовый индекс', 'tk': 'Poçta indeksi', 'en': 'Postal code'},
       'camera': {'ru': 'Камера', 'tk': 'Kamera', 'en': 'Camera'},
       'gallery': {'ru': 'Галерея', 'tk': 'Galereýa', 'en': 'Gallery'},
       'changeAvatar': {'ru': 'Изменить фото', 'tk': 'Suraty üýtget', 'en': 'Change photo'},
@@ -38,6 +40,16 @@ class AuthText {
       'lastName': {'ru': 'Фамилия', 'tk': 'Familiýasy', 'en': 'Last name'},
       'email': {'ru': 'Электронная почта', 'tk': 'Elektron poçta', 'en': 'Email address'},
       'mobileAdminBlocked': {'ru': 'Вход Администратора доступен только в веб-версии TMDealer', 'tk': 'Administrator girişi diňe TMDealer web wersiýasynda elýeterlidir', 'en': 'Administrator access is available only in the TMDealer web version'},
+      'sessionRevoked': {'ru': 'Ваш сеанс завершён. Войдите снова.', 'tk': 'Sessiýaňyz tamamlandy. Täzeden giriň.', 'en': 'Your session has ended. Sign in again.'},
+      'activeSessions': {'ru': 'Активные устройства и сеансы', 'tk': 'Işjeň enjamlar we sessiýalar', 'en': 'Active devices and sessions'},
+      'confirmOtherSessions': {'ru': 'Завершить остальные сеансы? На других устройствах потребуется повторная авторизация.', 'tk': 'Beýleki sessiýalar tamamlanarmy?', 'en': 'End all other sessions? Other devices will need to sign in again.'},
+      'endSessions': {'ru': 'Завершить сеансы', 'tk': 'Sessiýalary tamamla', 'en': 'End sessions'},
+      'endOtherSessions': {'ru': 'Завершить все остальные сеансы', 'tk': 'Beýleki sessiýalary tamamla', 'en': 'End all other sessions'},
+      'endSession': {'ru': 'Завершить сеанс', 'tk': 'Sessiýany tamamla', 'en': 'End session'},
+      'currentDevice': {'ru': 'Текущее устройство', 'tk': 'Häzirki enjam', 'en': 'Current device'},
+      'signedIn': {'ru': 'Вход', 'tk': 'Giriş', 'en': 'Signed in'},
+      'lastActivity': {'ru': 'Последняя активность', 'tk': 'Soňky işjeňlik', 'en': 'Last activity'},
+      'lastLogin': {'ru': 'Последний вход', 'tk': 'Soňky giriş', 'en': 'Last successful login'},
       'confirm': {'ru': 'Подтвердить', 'tk': 'Tassykla', 'en': 'Confirm'},
       'logout': {'ru': 'Выйти', 'tk': 'Çyk', 'en': 'Log out'},
       'retry': {'ru': 'Повторить', 'tk': 'Gaýtadan synanyş', 'en': 'Retry'},
@@ -207,6 +219,7 @@ class AuthText {
       });
     }
     if (error is MobileAdminAccessException) return value(context, 'mobileAdminBlocked');
+    if (error is SessionRevokedException) return value(context, 'sessionRevoked');
     if (error is ApiError && error.statusCode == 404 &&
         (error.endpoint?.contains('/qr/lookup/') == true || error.endpoint?.contains('/sales/scan/') == true)) {
       return value(context, 'qrNotFound');
@@ -220,7 +233,7 @@ class AuthText {
       ApiErrorKind.notFound: {'ru': 'Данные не найдены.', 'tk': 'Maglumat tapylmady.', 'en': 'Data was not found.'},
       ApiErrorKind.conflict: {'ru': 'Операция конфликтует с текущим состоянием.', 'tk': 'Amal häzirki ýagdaý bilen gapma-garşy.', 'en': 'The operation conflicts with the current state.'},
       ApiErrorKind.rateLimited: {'ru': 'Слишком много запросов. Попробуйте позже.', 'tk': 'Artykmaç isleg. Soňrak synanyşyň.', 'en': 'Too many requests. Try again later.'},
-      ApiErrorKind.unauthorized: {'ru': 'Сессия недействительна. Войдите снова.', 'tk': 'Sessiýa nädogry. Täzeden giriň.', 'en': 'The session is invalid. Sign in again.'},
+      ApiErrorKind.unauthorized: {'ru': 'Ваш сеанс завершён. Войдите снова.', 'tk': 'Sessiýaňyz tamamlandy. Täzeden giriň.', 'en': 'Your session has ended. Sign in again.'},
       ApiErrorKind.unavailable: {'ru': 'Сервис временно недоступен.', 'tk': 'Hyzmat wagtlaýyn elýeter däl.', 'en': 'The service is temporarily unavailable.'},
       ApiErrorKind.unknown: {'ru': 'Не удалось выполнить запрос.', 'tk': 'Isleg ýerine ýetirilmedi.', 'en': 'The request could not be completed.'},
     };

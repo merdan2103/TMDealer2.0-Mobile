@@ -60,7 +60,7 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.unauthorized) await _clearSession();
-      state = AuthState(status: AuthStatus.signedOut, error: error);
+      state = AuthState(status: AuthStatus.signedOut, error: error.kind == ApiErrorKind.unauthorized ? const SessionRevokedException() : error);
     } catch (error) {
       state = AuthState(status: AuthStatus.signedOut, error: error);
     }
@@ -97,6 +97,7 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    try { await _repository.logoutCurrent(); } catch (_) {}
     await _clearSession();
     state = const AuthState(status: AuthStatus.signedOut);
   }
@@ -104,7 +105,7 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> handleUnauthorized() async {
     if (state.status == AuthStatus.signedOut) return;
     await _clearSession();
-    state = const AuthState(status: AuthStatus.signedOut);
+    state = const AuthState(status: AuthStatus.signedOut, error: SessionRevokedException());
   }
 
   Future<void> updateProfile({required String firstName, required String lastName, String? email, Map<String, dynamic>? address, Map<String, dynamic>? preferences, String? avatarData, bool removeAvatar = false}) async {

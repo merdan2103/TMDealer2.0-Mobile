@@ -83,6 +83,8 @@ class ApiClient {
 
   Future<http.Response> _send(http.Request request) async {
     if (_token != null) request.headers['Authorization'] = 'Token $_token';
+    request.headers['X-TMDealer-Client'] = 'TMDealer Android';
+    request.headers['X-TMDealer-Platform'] = 'Android';
     final qrDiagnostic = _isQrRequest(request.url);
     if (qrDiagnostic && kDebugMode) {
       debugPrint('[QR API] ${request.method} ${request.url}');

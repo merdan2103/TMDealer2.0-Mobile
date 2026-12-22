@@ -71,4 +71,30 @@ void main() {
     expect(user.organizations.single.role, 'admin');
     expect(roleForUser(user), MobileRole.manufacturer);
   });
+
+  test('loads and revokes independent sessions', () async {
+    final paths = <String>[];
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (request) async {
+        paths.add(request.url.path);
+        if (request.url.path.endsWith('/sessions/')) {
+          return http.Response('{"sessions":[{"session_id":"abc","device_name":"Chrome","platform":"Windows","client_name":"Web","created_at":"2026-12-22T08:35:00Z","last_activity_at":"2026-12-22T08:40:00Z","current":true}]}', 200);
+        }
+        return http.Response('{}', 200);
+      },
+    );
+    final repository = AuthRepository(api);
+    final sessions = await repository.loadSessions();
+    await repository.revokeSession('abc');
+    await repository.revokeOtherSessions();
+    await repository.logoutCurrent();
+
+    expect(sessions.single.id, 'abc');
+    expect(sessions.single.current, isTrue);
+    expect(paths, contains('/api/auth/sessions/'));
+    expect(paths, contains('/api/auth/sessions/abc/revoke/'));
+    expect(paths, contains('/api/auth/sessions/revoke-others/'));
+    expect(paths, contains('/api/auth/logout/'));
+  });
 }

@@ -40,4 +40,15 @@ class AuthRepository {
   Future<void> requestEmailVerification() async {
     await _api.post('/auth/email/request/', {});
   }
+
+  Future<List<UserSessionInfo>> loadSessions() async {
+    final response = await _api.get('/auth/sessions/');
+    final values = response['sessions'];
+    if (values is! List) return const [];
+    return values.whereType<Map>().map((item) => UserSessionInfo.fromJson(Map<String, dynamic>.from(item))).toList(growable: false);
+  }
+
+  Future<void> revokeSession(String id) async => _api.post('/auth/sessions/$id/revoke/', {});
+  Future<void> revokeOtherSessions() async => _api.post('/auth/sessions/revoke-others/', {});
+  Future<void> logoutCurrent() async => _api.post('/auth/logout/', {});
 }
