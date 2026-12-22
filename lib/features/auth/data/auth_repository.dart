@@ -23,13 +23,21 @@ class AuthRepository {
     return CurrentUser.fromJson(rawUser is Map<String, dynamic> ? rawUser : response);
   }
 
-  Future<CurrentUser> updateProfile({required String firstName, required String lastName, String? email}) async {
+  Future<CurrentUser> updateProfile({required String firstName, required String lastName, String? email, Map<String, dynamic>? address, Map<String, dynamic>? preferences, String? avatarData, bool removeAvatar = false}) async {
     final response = await _api.patch('/auth/profile/', {
       'first_name': firstName,
       'last_name': lastName,
       if (email != null) 'email': email,
+      if (address != null) 'address': address,
+      if (preferences != null) 'preferences': preferences,
+      if (avatarData != null) 'avatar_data': avatarData,
+      if (removeAvatar) 'remove_avatar': true,
     });
     final rawUser = response['user'];
     return CurrentUser.fromJson(rawUser is Map<String, dynamic> ? rawUser : response);
+  }
+
+  Future<void> requestEmailVerification() async {
+    await _api.post('/auth/email/request/', {});
   }
 }

@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
@@ -9,33 +13,30 @@ class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key, required this.user, required this.onLocaleChanged});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
-
-  @override
-  ConsumerState<ProfilePage> createState() => _ProfilePageState();
+  @override ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
-  late final TextEditingController firstName;
-  late final TextEditingController lastName;
-  late final TextEditingController email;
-  bool saving = false;
+  late final TextEditingController firstName, lastName, email, country, city, address;
+  bool editing = false, saving = false, removeAvatar = false;
+  String? avatarData;
   Object? error;
 
   @override
   void initState() {
     super.initState();
-    firstName = TextEditingController(text: widget.user.firstName ?? '');
-    lastName = TextEditingController(text: widget.user.lastName ?? '');
-    email = TextEditingController(text: widget.user.email ?? '');
+    final user = widget.user;
+    firstName = TextEditingController(text: user.firstName ?? '');
+    lastName = TextEditingController(text: user.lastName ?? '');
+    email = TextEditingController(text: user.pendingEmail ?? user.email ?? '');
+    country = TextEditingController(text: '${user.address['country'] ?? ''}');
+    city = TextEditingController(text: '${user.address['city'] ?? ''}');
+    address = TextEditingController(text: '${user.address['line'] ?? ''}');
+    avatarData = user.avatarData;
   }
 
   @override
-  void dispose() {
-    firstName.dispose();
-    lastName.dispose();
-    email.dispose();
-    super.dispose();
-  }
+  void dispose() { firstName.dispose(); lastName.dispose(); email.dispose(); country.dispose(); city.dispose(); address.dispose(); super.dispose(); }
 
   String _organizationRole(BuildContext context, String? value) {
     final role = (value ?? '').toLowerCase();
@@ -46,49 +47,65 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return value ?? '';
   }
 
-  @override
-  Future<void> save() async {
-    if (firstName.text.trim().isEmpty || lastName.text.trim().isEmpty) {
-      setState(() => error = const FormatException('name_required'));
-      return;
-    }
+  Future<void> _chooseAvatar() async {
+    final source = await showModalBottomSheet<ImageSource>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.photo_library), title: Text(AuthText.value(context, 'gallery')), onTap: () => Navigator.pop(context, ImageSource.gallery)),
+      ListTile(leading: const Icon(Icons.camera_alt), title: Text(AuthText.value(context, 'camera')), onTap: () => Navigator.pop(context, ImageSource.camera)),
+    ])));
+    if (source == null) return;
+    final picked = await ImagePicker().pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 90);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (bytes.length > 10 * 1024 * 1024) { if (mounted) setState(() => error = const FormatException('avatar_too_large')); return; }
+    final extension = picked.name.toLowerCase().split('.').last;
+    final mime = extension == 'png' ? 'png' : extension == 'webp' ? 'webp' : 'jpeg';
+    setState(() { avatarData = 'data:image/$mime;base64,${base64Encode(bytes)}'; removeAvatar = false; editing = true; });
+  }
+
+  Future<void> _save() async {
+    if (firstName.text.trim().isEmpty || lastName.text.trim().isEmpty) { setState(() => error = const FormatException('name_required')); return; }
     setState(() { saving = true; error = null; });
     try {
       await ref.read(authControllerProvider.notifier).updateProfile(
-            firstName: firstName.text.trim(), lastName: lastName.text.trim(), email: email.text.trim(),
-          );
-    } catch (value) {
-      if (mounted) setState(() => error = value);
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
+        firstName: firstName.text.trim(), lastName: lastName.text.trim(), email: email.text.trim(),
+        address: {'country': country.text.trim(), 'city': city.text.trim(), 'line': address.text.trim()},
+        avatarData: removeAvatar ? null : avatarData, removeAvatar: removeAvatar,
+      );
+      if (mounted) setState(() { editing = false; removeAvatar = false; });
+    } catch (value) { if (mounted) setState(() => error = value); }
+    finally { if (mounted) setState(() => saving = false); }
   }
+
+  Uint8List? _avatarBytes(String? data) { if (data == null || !data.contains(',')) return null; try { return base64Decode(data.split(',').last); } catch (_) { return null; } }
 
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(authControllerProvider).user ?? widget.user;
-    return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(current.displayName, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            TextField(controller: firstName, decoration: InputDecoration(labelText: AuthText.value(context, 'firstName'))),
-            const SizedBox(height: 8),
-            TextField(controller: lastName, decoration: InputDecoration(labelText: AuthText.value(context, 'lastName'))),
-            const SizedBox(height: 8),
-            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: AuthText.value(context, 'email'))),
-            if (error != null) Text(AuthText.error(context, error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: saving ? null : save, child: Text(saving ? AuthText.value(context, 'loading') : AuthText.value(context, 'save'))),
-            const Divider(height: 32),
-            Text(current.phone),
-            if (current.email?.isNotEmpty == true) Text(current.email!),
-            ...current.organizations.map((organization) => ListTile(
-                  title: Text(organization.name),
-                  subtitle: Text('${AuthText.value(context, 'organizationRole')}: ${_organizationRole(context, organization.organizationType ?? organization.role)}'),
-                )),
-            OutlinedButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: Text(AuthText.value(context, 'logout'))),
-          ],
-        );
+    final avatar = _avatarBytes(avatarData ?? current.avatarData);
+    final initials = [current.firstName, current.lastName].whereType<String>().where((v) => v.trim().isNotEmpty).map((v) => v.trim()[0].toUpperCase()).join();
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      Card(child: Padding(padding: const EdgeInsets.all(20), child: Row(children: [
+        GestureDetector(onTap: editing ? _chooseAvatar : null, child: CircleAvatar(radius: 38, backgroundImage: avatar == null ? null : MemoryImage(avatar), child: avatar == null ? Text(initials.isEmpty ? '?' : initials, style: const TextStyle(fontSize: 24)) : null)),
+        const SizedBox(width: 16), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(current.displayName, style: Theme.of(context).textTheme.titleLarge), Text(_organizationRole(context, current.organizationRole ?? current.role)), const SizedBox(height: 8), LinearProgressIndicator(value: current.completionPercent / 100), Text('${current.completionPercent}%')])),
+        IconButton(icon: Icon(editing ? Icons.close : Icons.edit), onPressed: () => setState(() => editing = !editing)),
+      ]))),
+      if (editing) ...[
+        _field(firstName, 'firstName'), _field(lastName, 'lastName'), _field(email, 'email', type: TextInputType.emailAddress), _field(country, 'country'), _field(city, 'city'), _field(address, 'address'),
+        Row(children: [OutlinedButton.icon(onPressed: _chooseAvatar, icon: const Icon(Icons.photo), label: Text(AuthText.value(context, 'changeAvatar'))), const SizedBox(width: 8), if (avatar != null) TextButton(onPressed: () => setState(() { avatarData = null; removeAvatar = true; }), child: Text(AuthText.value(context, 'removeAvatar')))]),
+        if (error != null) Text(AuthText.error(context, error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        Row(children: [Expanded(child: OutlinedButton(onPressed: saving ? null : () => setState(() { editing = false; error = null; }), child: Text(AuthText.value(context, 'cancel')))), const SizedBox(width: 8), Expanded(child: FilledButton(onPressed: saving ? null : _save, child: Text(saving ? AuthText.value(context, 'loading') : AuthText.value(context, 'save'))))]),
+      ] else ...[
+        _section(AuthText.value(context, 'personalData'), [Text('${current.firstName ?? ''} ${current.lastName ?? ''}')]),
+        _section(AuthText.value(context, 'contactInfo'), [ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.phone), title: Text(current.phone), trailing: const Icon(Icons.verified, color: Colors.green)), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.email), title: Text(current.email ?? current.pendingEmail ?? AuthText.value(context, 'notSpecified')), subtitle: Text(AuthText.value(context, current.emailVerified ? 'verified' : current.pendingEmail != null ? 'emailPending' : 'notVerified')))]),
+        if (current.email != null && !current.emailVerified) Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: () => ref.read(authControllerProvider.notifier).requestEmailVerification(), child: Text(AuthText.value(context, 'verifyEmail')))),
+        _section(AuthText.value(context, 'address'), [Text(([current.address['country'], current.address['city'], current.address['line']].where((v) => '${v ?? ''}'.trim().isNotEmpty).join(', ')).isEmpty ? AuthText.value(context, 'notSpecified') : [current.address['country'], current.address['city'], current.address['line']].where((v) => '${v ?? ''}'.trim().isNotEmpty).join(', '))]),
+        if (current.organizations.isNotEmpty) _section(AuthText.value(context, 'organizations'), [for (final organization in current.organizations) ListTile(contentPadding: EdgeInsets.zero, title: Text(organization.name), subtitle: Text(_organizationRole(context, organization.organizationType ?? organization.role)))]),
+        _section(AuthText.value(context, 'security'), [Text('${AuthText.value(context, 'phoneVerified')}: ${AuthText.value(context, 'verified')}'), Text('${AuthText.value(context, 'email')}: ${AuthText.value(context, current.emailVerified ? 'verified' : 'notVerified')}')]),
+      ],
+      const SizedBox(height: 12), OutlinedButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: Text(AuthText.value(context, 'logout'))),
+    ]);
   }
+
+  Widget _field(TextEditingController controller, String key, {TextInputType? type}) => Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: controller, keyboardType: type, decoration: InputDecoration(labelText: AuthText.value(context, key))));
+  Widget _section(String title, List<Widget> children) => Card(margin: const EdgeInsets.only(top: 12), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 8), ...children])));
 }

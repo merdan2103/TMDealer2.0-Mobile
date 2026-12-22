@@ -35,16 +35,37 @@ class OrganizationSummary {
 }
 
 class CurrentUser {
-  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.isSuperuser = false, this.role, this.organizationRole, this.organizations = const []});
+  const CurrentUser({required this.id, required this.phone, this.firstName, this.lastName, this.email, this.pendingEmail, this.emailVerified = false, this.emailStatus, this.avatarData, this.address = const {}, this.preferences = const {}, this.dateJoined, this.lastLogin, this.isSuperuser = false, this.role, this.organizationRole, this.organizations = const []});
   final int id;
   final String phone;
   final String? firstName;
   final String? lastName;
   final String? email;
+  final String? pendingEmail;
+  final bool emailVerified;
+  final String? emailStatus;
+  final String? avatarData;
+  final Map<String, dynamic> address;
+  final Map<String, dynamic> preferences;
+  final DateTime? dateJoined;
+  final DateTime? lastLogin;
   final bool isSuperuser;
   final String? role;
   final String? organizationRole;
   final List<OrganizationSummary> organizations;
+
+  int get completionPercent {
+    var value = 0;
+    if ((firstName ?? '').trim().isNotEmpty) value += 15;
+    if ((lastName ?? '').trim().isNotEmpty) value += 15;
+    if (phone.trim().isNotEmpty) value += 20;
+    if ((avatarData ?? '').isNotEmpty) value += 15;
+    if (emailVerified) value += 20;
+    if ((address['country'] ?? '').toString().trim().isNotEmpty) value += 5;
+    if ((address['city'] ?? '').toString().trim().isNotEmpty) value += 5;
+    if ((address['line'] ?? '').toString().trim().isNotEmpty) value += 5;
+    return value;
+  }
 
   String get displayName {
     final value = [firstName, lastName].whereType<String>().where((part) => part.isNotEmpty).join(' ');
@@ -134,6 +155,14 @@ class CurrentUser {
       firstName: json['first_name'] as String?,
       lastName: json['last_name'] as String?,
       email: json['email'] as String?,
+      pendingEmail: json['pending_email'] as String?,
+      emailVerified: json['email_verified'] == true,
+      emailStatus: json['email_status'] as String?,
+      avatarData: json['avatar_data'] as String?,
+      address: json['address'] is Map ? Map<String, dynamic>.from(json['address'] as Map) : const {},
+      preferences: json['preferences'] is Map ? Map<String, dynamic>.from(json['preferences'] as Map) : const {},
+      dateJoined: DateTime.tryParse('${json['date_joined'] ?? ''}'),
+      lastLogin: DateTime.tryParse('${json['last_login'] ?? ''}'),
       isSuperuser: json['is_superuser'] == true,
       role: json['role'] as String? ?? json['user_type'] as String? ?? json['account_type'] as String? ?? membershipPermissionRole ?? json['organization_type'] as String?,
       organizationRole: membershipRole,

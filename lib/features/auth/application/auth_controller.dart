@@ -107,15 +107,17 @@ class AuthController extends StateNotifier<AuthState> {
     state = const AuthState(status: AuthStatus.signedOut);
   }
 
-  Future<void> updateProfile({required String firstName, required String lastName, String? email}) async {
+  Future<void> updateProfile({required String firstName, required String lastName, String? email, Map<String, dynamic>? address, Map<String, dynamic>? preferences, String? avatarData, bool removeAvatar = false}) async {
     try {
-      final user = await _repository.updateProfile(firstName: firstName, lastName: lastName, email: email);
+      final user = await _repository.updateProfile(firstName: firstName, lastName: lastName, email: email, address: address, preferences: preferences, avatarData: avatarData, removeAvatar: removeAvatar);
       state = state.copyWith(user: user, clearError: true);
     } catch (error) {
       state = state.copyWith(error: error);
       rethrow;
     }
   }
+
+  Future<void> requestEmailVerification() => _repository.requestEmailVerification();
 
   Future<void> _clearSession() async {
     await _tokenStore.clear();
