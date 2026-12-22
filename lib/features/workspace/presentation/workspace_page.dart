@@ -9,23 +9,28 @@ import '../domain/workspace_models.dart';
 import 'operation_pages.dart';
 
 class WorkspacePage extends ConsumerStatefulWidget {
-  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged});
+  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged, this.initialSection = WorkspaceSection.overview, this.openSessions = false});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<ThemeMode> onThemeChanged;
+  final WorkspaceSection initialSection;
+  final bool openSessions;
   @override
   ConsumerState<WorkspacePage> createState() => _WorkspacePageState();
 }
 
 class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   List<WorkspaceItem> get _sections => sectionsFor(roleForUser(widget.user));
-  WorkspaceSection _selected = WorkspaceSection.overview;
+  late WorkspaceSection _selected = widget.initialSection;
   WorkspaceItem get _item => _sections.firstWhere((item) => item.section == _selected, orElse: () => _sections.first);
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      if (next.status != AuthStatus.authenticated && mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    });
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onThemeChanged: widget.onThemeChanged, onNavigate: _select);
+    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onThemeChanged: widget.onThemeChanged, onNavigate: _select, openSessions: widget.openSessions);
     return Scaffold(
       key: const Key('workspace-scaffold'),
       appBar: AppBar(
@@ -100,16 +105,17 @@ class _WorkspaceDrawer extends StatelessWidget {
 }
 
 class _WorkspaceContent extends ConsumerWidget {
-  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onThemeChanged, required this.onNavigate});
+  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onThemeChanged, required this.onNavigate, required this.openSessions});
   final WorkspaceItem item;
   final CurrentUser user;
   final VoidCallback onLogout;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<ThemeMode> onThemeChanged;
   final ValueChanged<WorkspaceSection> onNavigate;
+  final bool openSessions;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged);
+    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged, openSessions: openSessions);
     return OperationPage(section: item.section, user: user, onLogout: onLogout, onNavigate: onNavigate);
   }
 }

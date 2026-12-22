@@ -96,12 +96,12 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('TMDealer Mobile shell starts in Russian', (tester) async {
+  testWidgets('TMDealer Mobile starts on the public Vista home in Russian', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Вход в TMDealer'), findsOneWidget);
-    expect(find.text('Номер телефона'), findsOneWidget);
-    expect(find.text('Получить код'), findsOneWidget);
+    expect(find.text('TMDealer'), findsWidgets);
+    expect(find.text('Проверяйте подлинность.'), findsOneWidget);
+    expect(find.text('Сканировать QR-код'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });
 

@@ -63,9 +63,10 @@ class _PageFrame extends StatelessWidget {
 }
 
 class PhonePage extends ConsumerStatefulWidget {
-  const PhonePage({super.key, required this.onLocaleChanged, this.error});
+  const PhonePage({super.key, required this.onLocaleChanged, this.error, this.returnToPublic = false});
   final ValueChanged<Locale> onLocaleChanged;
   final Object? error;
+  final bool returnToPublic;
   @override
   ConsumerState<PhonePage> createState() => _PhonePageState();
 }
@@ -77,7 +78,13 @@ class _PhonePageState extends ConsumerState<PhonePage> {
   void dispose() { _phone.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => _PageFrame(
+  Widget build(BuildContext context) {
+    if (widget.returnToPublic) {
+      ref.listen<AuthState>(authControllerProvider, (previous, next) {
+        if (next.status == AuthStatus.authenticated && mounted) Navigator.of(context).pop();
+      });
+    }
+    return _PageFrame(
         title: AuthText.value(context, 'phoneTitle'),
         onLocaleChanged: widget.onLocaleChanged,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -102,6 +109,7 @@ class _PhonePageState extends ConsumerState<PhonePage> {
           ),
         ]),
       );
+  }
 }
 
 class PublicQrPage extends StatelessWidget {

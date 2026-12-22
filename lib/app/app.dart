@@ -45,7 +45,7 @@ class _TMDealerAppState extends State<TMDealerApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'TMDealer 2.0 Mobile',
+        title: 'TMDealer',
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: _themeMode,

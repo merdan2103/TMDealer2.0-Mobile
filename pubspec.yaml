@@ -1,5 +1,5 @@
 name: tmdealer_mobile
-description: Technical Flutter shell for TMDealer 2.0 Mobile.
+description: TMDealer mobile application.
 publish_to: "none"
 version: 0.1.0+1
 
@@ -30,3 +30,15 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/vista/ashgabat-mobile.webp
+    - assets/vista/products-small.webp
+    - assets/vista/logo.webp
+  fonts:
+    - family: Comfortaa
+      fonts:
+        - asset: assets/vista/fonts/comfortaa.woff2
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/vista/fonts/inter.woff2
