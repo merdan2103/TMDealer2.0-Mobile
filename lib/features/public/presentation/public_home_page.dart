@@ -143,7 +143,7 @@ class _PublicHeader extends ConsumerWidget {
 
   void _openSection(BuildContext context, PublicSection value) {
     if (value == section) return;
-    Navigator.of(context).pushReplacement<void>(MaterialPageRoute(builder: (_) => PublicVistaPage(section: value, user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged)));
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => PublicVistaPage(section: value, user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged)));
   }
 
   Future<void> _navigation(BuildContext context) async {
