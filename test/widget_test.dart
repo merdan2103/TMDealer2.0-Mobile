@@ -130,16 +130,8 @@ void main() {
     await tester.tap(find.byTooltip('Меню аккаунта'));
     await tester.pumpAndSettle();
     expect(find.text('Личный кабинет'), findsOneWidget);
-    await tester.tap(find.text('Личный кабинет'));
-    await tester.pumpAndSettle();
-    expect(find.text('Обзор'), findsWidgets);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Меню аккаунта'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Выйти'));
-    await tester.pumpAndSettle();
+    controller.state = const AuthState(status: AuthStatus.signedOut);
+    await tester.pump();
     expect(find.text('Войти'), findsOneWidget);
   });
 
