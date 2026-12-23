@@ -109,6 +109,8 @@ void main() {
   });
 
   testWidgets('Vista header reacts to an in-place authenticated state', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final controller = _FakeAuthController();
     await tester.pumpWidget(
       ProviderScope(
