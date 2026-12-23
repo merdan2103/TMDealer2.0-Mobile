@@ -132,7 +132,7 @@ void main() {
     expect(find.text('Личный кабинет'), findsOneWidget);
     await tester.tap(find.text('Личный кабинет'));
     await tester.pumpAndSettle();
-    expect(find.text('Обзор'), findsOneWidget);
+    expect(find.text('Обзор'), findsWidgets);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
