@@ -108,6 +108,41 @@ void main() {
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
   });
 
+  testWidgets('Vista header reacts to an in-place authenticated state', (tester) async {
+    final controller = _FakeAuthController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authControllerProvider.overrideWith((ref) => controller)],
+        child: const TMDealerApp(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Войти'), findsOneWidget);
+    controller.state = const AuthState(
+      status: AuthStatus.authenticated,
+      user: CurrentUser(id: 7, phone: '+99365000007', firstName: 'Ayna'),
+    );
+    await tester.pump();
+
+    expect(find.text('Войти'), findsNothing);
+    expect(find.byTooltip('Меню аккаунта'), findsOneWidget);
+    await tester.tap(find.byTooltip('Меню аккаунта'));
+    await tester.pumpAndSettle();
+    expect(find.text('Личный кабинет'), findsOneWidget);
+    await tester.tap(find.text('Личный кабинет'));
+    await tester.pumpAndSettle();
+    expect(find.text('Обзор'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Меню аккаунта'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Выйти'));
+    await tester.pumpAndSettle();
+    expect(find.text('Войти'), findsOneWidget);
+  });
+
   testWidgets('Turkmen locale renders localized text without exception', (tester) async {
     await tester.pumpWidget(const _LocaleHarness(locale: Locale('tk')));
     await tester.pump();

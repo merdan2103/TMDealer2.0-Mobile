@@ -91,7 +91,7 @@ class _PhonePageState extends ConsumerState<PhonePage> {
           });
         } else if (next.status == AuthStatus.authenticated) {
           Navigator.of(context).popUntil((r) => r == route);
-          Navigator.of(context).pop();
+          if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
         } else if (next.status == AuthStatus.signedOut && previous?.status == AuthStatus.otpRequested) {
           Navigator.of(context).popUntil((r) => r == route);
         }

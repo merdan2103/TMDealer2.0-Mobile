@@ -34,6 +34,7 @@ class PublicVistaPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentUser = ref.watch(authControllerProvider).user;
     final copy = PublicCopy.of(context, section);
     // Keep the compact public layout on phones and tablets; full desktop
     // navigation starts only when all links and account actions fit.
@@ -44,7 +45,7 @@ class PublicVistaPage extends ConsumerWidget {
         const Positioned.fill(child: Image(image: AssetImage('assets/vista/ashgabat-mobile.webp'), fit: BoxFit.cover)),
         Positioned.fill(child: ColoredBox(color: Color(0x1FFFFFFF))),
         SafeArea(child: Column(children: [
-          _PublicHeader(user: user, section: section, mobile: mobile, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged),
+          _PublicHeader(user: currentUser, section: section, mobile: mobile, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged),
           Expanded(child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(20, mobile ? 12 : 24, 20, 12),
             child: ConstrainedBox(
