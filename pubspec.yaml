@@ -30,3 +30,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/public/logo.webp
+    - assets/public/tmdealer-hero-box-phone.png

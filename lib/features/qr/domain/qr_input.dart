@@ -19,6 +19,8 @@ abstract interface class QrInputAdapter {
   Future<String?> pickImageFile();
 }
 
+enum QrStartAction { camera, file }
+
 abstract interface class QrImagePicker {
   Future<XFile?> pickImage();
 }

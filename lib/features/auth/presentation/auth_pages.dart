@@ -8,6 +8,7 @@ import '../domain/auth_models.dart';
 import 'auth_text.dart';
 import '../../workspace/presentation/workspace_page.dart';
 import '../../workspace/presentation/workspace_pages.dart';
+import '../../qr/domain/qr_input.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key, required this.onLocaleChanged, required this.onThemeChanged});
@@ -107,12 +108,13 @@ class _PhonePageState extends ConsumerState<PhonePage> {
 }
 
 class PublicQrPage extends StatelessWidget {
-  const PublicQrPage({super.key});
+  const PublicQrPage({super.key, this.startAction});
+  final QrStartAction? startAction;
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(AuthText.value(context, 'scan'))),
-        body: const FullBuyerPage(),
+        body: FullBuyerPage(startAction: startAction),
       );
 }
 

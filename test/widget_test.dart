@@ -96,13 +96,28 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('TMDealer Mobile starts on the phone login screen in Russian', (tester) async {
+  testWidgets('TMDealer Mobile starts on the public home page in Russian', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Вход в TMDealer'), findsOneWidget);
-    expect(find.text('Номер телефона'), findsOneWidget);
-    expect(find.text('Получить код'), findsOneWidget);
+    expect(find.text('Проверяйте товар.'), findsOneWidget);
+    expect(find.text('Сканировать камерой'), findsOneWidget);
+    expect(find.text('Загрузить QR-файл'), findsOneWidget);
+    expect(find.text('Войти'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
+  });
+
+  testWidgets('public mobile menu switches sections and closes after selection', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpApp(tester);
+
+    await tester.tap(find.byTooltip('Открыть меню'));
+    await tester.pumpAndSettle();
+    expect(find.text('Партнёры'), findsOneWidget);
+    await tester.tap(find.text('Партнёры'));
+    await tester.pumpAndSettle();
+    expect(find.text('Партнёры TMDealer'), findsOneWidget);
+    expect(find.text('Открыть меню'), findsOneWidget);
   });
 
   testWidgets('Turkmen locale renders localized text without exception', (tester) async {
