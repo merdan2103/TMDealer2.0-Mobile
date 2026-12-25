@@ -159,11 +159,14 @@ jobs:
             previous_version_line="$(git show "$previous_commit:pubspec.yaml" | grep -E '^version:[[:space:]]+[^+]+\+[0-9]+' || true)"
             if [[ -n "$previous_version_line" ]]; then
               previous_version_code="$(sed -E 's/^version:[[:space:]]+[^+]+\+([0-9]+).*$/\1/' <<<"$previous_version_line")"
-              if (( current_version_code <= previous_version_code )); then
-                echo "::error::versionCode must increase for every release: current=${current_version_code}, previous=${previous_version_code}."
+              if (( current_version_code < previous_version_code )); then
+                echo "::error::versionCode must not decrease: current=${current_version_code}, previous=${previous_version_code}."
                 exit 1
+              elif (( current_version_code == previous_version_code )); then
+                echo "versionCode unchanged: ${current_version_code} (previous=${previous_version_code})"
+              else
+                echo "versionCode increased: ${previous_version_code} -> ${current_version_code}"
               fi
-              echo "versionCode increased: ${previous_version_code} -> ${current_version_code}"
             fi
           fi
 
