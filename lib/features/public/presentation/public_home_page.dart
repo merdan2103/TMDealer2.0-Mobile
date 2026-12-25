@@ -193,7 +193,7 @@ class _PublicHeader extends StatelessWidget {
               if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)),
               PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]),
               if (user == null) TextButton(onPressed: onLogin, child: Text(copy.login)) else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
-            ];
+            ]);
           }),
         ),
       );
