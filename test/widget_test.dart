@@ -117,7 +117,7 @@ void main() {
     await tester.tap(find.text('Партнёры'));
     await tester.pumpAndSettle();
     expect(find.text('Партнёры TMDealer'), findsOneWidget);
-    expect(find.text('Открыть меню'), findsOneWidget);
+    expect(find.byTooltip('Открыть меню'), findsOneWidget);
   });
 
   testWidgets('Turkmen locale renders localized text without exception', (tester) async {
@@ -168,6 +168,10 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.tap(find.byTooltip('Меню аккаунта'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Личный кабинет'));
+    await tester.pumpAndSettle();
     final scaffoldState = tester.state<ScaffoldState>(find.byKey(const Key('workspace-scaffold')));
     scaffoldState.openDrawer();
     await tester.pump();
