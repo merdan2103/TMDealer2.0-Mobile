@@ -78,9 +78,68 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
   Widget _qrButtons(_PublicCopy copy) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [FilledButton.icon(onPressed: () => _openQr(QrStartAction.camera), icon: const Icon(Icons.camera_alt_outlined), label: Text(copy.scanCamera)), const SizedBox(height: 8), OutlinedButton.icon(onPressed: () => _openQr(QrStartAction.file), icon: const Icon(Icons.file_open_outlined), label: Text(copy.loadFile))]);
 
   Widget _partners(_PublicCopy copy) => _PagePadding(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(height: 28), _heading(copy.partnersTitle, copy.partnersSubtitle), const SizedBox(height: 18), ..._partnerNames.map((name) => Card(child: ListTile(leading: CircleAvatar(child: Text(name.substring(0, 1))), title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(_partnerCategories[name]![Localizations.localeOf(context).languageCode == 'ru' ? 0 : Localizations.localeOf(context).languageCode == 'tk' ? 1 : 2]), trailing: Icon(Icons.verified, color: Theme.of(context).colorScheme.primary))),)]));
-  Widget _cardsPage(_PublicCopy copy, String title, String text, List<List<String>> cards) => _PagePadding(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(height: 28), _heading(title, text), const SizedBox(height: 18), ...cards.asMap().entries.map((entry) => Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(16), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon([Icons.verified_user_outlined, Icons.qr_code_2, Icons.visibility_outlined, Icons.route, Icons.inventory_2_outlined, Icons.history][entry.key % 6], color: Theme.of(context).colorScheme.primary), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(entry.value[0], style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), Text(entry.value[1])]))])))]));
-  Widget _stepsPage(_PublicCopy copy) { final language = Localizations.localeOf(context).languageCode; final steps = language == 'en' ? const [['The manufacturer registers the product', 'The product and its data are added to the TMDealer system.'], ['The QR code is applied to the package', 'A unique code is linked to the specific product.'], ['The product moves through the supply chain', 'Dealers and sellers record product movement.'], ['The buyer scans the code', 'The system confirms the authenticity of the registered product.']] : language == 'tk' ? const [['Öndüriji harydy bellige alýar', 'Haryt we onuň maglumatlary TMDealer ulgamyna girizilýär.'], ['QR kody gaplamada ýerleşdirilýär', 'Özboluşly kod belli bir haryt bilen baglanyşdyrylýar.'], ['Haryt üpjünçilik zynjyryndan geçýär', 'Dilerler we satyjylar harydyň hereketini belleýärler.'], ['Alyjy kody skanirleýär', 'Ulgam bellige alnan harydyň hakykylygyny tassyklaýar.']] : const [['Производитель регистрирует товар', 'Товар и его данные заносятся в систему TMDealer.'], ['QR-код наносится на упаковку', 'Уникальный код связывается с конкретным товаром.'], ['Товар проходит по цепочке поставок', 'Дилеры и продавцы фиксируют движение товара.'], ['Покупатель сканирует код', 'Система подтверждает подлинность зарегистрированного товара.']]; return _PagePadding(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(height: 28), _heading(copy.howTitle, copy.howText), const SizedBox(height: 18), ...steps.asMap().entries.map((entry) => Padding(padding: const EdgeInsets.only(bottom: 16), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white, child: Text('${entry.key + 1}'.padLeft(2, '0'))), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(entry.value[0], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), const SizedBox(height: 4), Text(entry.value[1])]))]))])); }
-  Widget _contacts(_PublicCopy copy) => _PagePadding(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(height: 28), _heading(copy.contactsTitle, copy.contactsText), const SizedBox(height: 18), Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const SelectableText('tmdealer2103@gmail.com'), const SizedBox(height: 8), const SelectableText('+993 63 046040'), const SizedBox(height: 16), Wrap(spacing: 8, runSpacing: 8, children: [OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.email_outlined), label: Text(copy.writeEmail)), OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.phone_outlined), label: Text(copy.call))])]))]));
+  Widget _cardsPage(_PublicCopy copy, String title, String text, List<List<String>> cards) => _PagePadding(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 28),
+          _heading(title, text),
+          const SizedBox(height: 18),
+          ...cards.asMap().entries.map((entry) => Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon([Icons.verified_user_outlined, Icons.qr_code_2, Icons.visibility_outlined, Icons.route, Icons.inventory_2_outlined, Icons.history][entry.key % 6], color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(entry.value[0], style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), Text(entry.value[1])])),
+                  ]),
+                ),
+              )),
+        ]),
+      );
+
+  Widget _stepsPage(_PublicCopy copy) {
+    final language = Localizations.localeOf(context).languageCode;
+    final steps = language == 'en'
+        ? const [['The manufacturer registers the product', 'The product and its data are added to the TMDealer system.'], ['The QR code is applied to the package', 'A unique code is linked to the specific product.'], ['The product moves through the supply chain', 'Dealers and sellers record product movement.'], ['The buyer scans the code', 'The system confirms the authenticity of the registered product.']]
+        : language == 'tk'
+            ? const [['Öndüriji harydy bellige alýar', 'Haryt we onuň maglumatlary TMDealer ulgamyna girizilýär.'], ['QR kody gaplamada ýerleşdirilýär', 'Özboluşly kod belli bir haryt bilen baglanyşdyrylýar.'], ['Haryt üpjünçilik zynjyryndan geçýär', 'Dilerler we satyjylar harydyň hereketini belleýärler.'], ['Alyjy kody skanirleýär', 'Ulgam bellige alnan harydyň hakykylygyny tassyklaýar.']]
+            : const [['Производитель регистрирует товар', 'Товар и его данные заносятся в систему TMDealer.'], ['QR-код наносится на упаковку', 'Уникальный код связывается с конкретным товаром.'], ['Товар проходит по цепочке поставок', 'Дилеры и продавцы фиксируют движение товара.'], ['Покупатель сканирует код', 'Система подтверждает подлинность зарегистрированного товара.']];
+    return _PagePadding(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 28),
+        _heading(copy.howTitle, copy.howText),
+        const SizedBox(height: 18),
+        ...steps.asMap().entries.map((entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white, child: Text('${entry.key + 1}'.padLeft(2, '0'))),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(entry.value[0], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)), const SizedBox(height: 4), Text(entry.value[1])])),
+              ]),
+            )),
+      ]),
+    );
+  }
+
+  Widget _contacts(_PublicCopy copy) => _PagePadding(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 28),
+          _heading(copy.contactsTitle, copy.contactsText),
+          const SizedBox(height: 18),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SelectableText('tmdealer2103@gmail.com'),
+                const SizedBox(height: 8),
+                const SelectableText('+993 63 046040'),
+                const SizedBox(height: 16),
+                Wrap(spacing: 8, runSpacing: 8, children: [OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.email_outlined), label: Text(copy.writeEmail)), OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.phone_outlined), label: Text(copy.call))]),
+              ]),
+            ),
+          ),
+        ]),
+      );
   Widget _heading(String title, String text) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: const Color(0xff12263a))), const SizedBox(height: 10), Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45))]);
 
   void _openQr(QrStartAction action) => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PublicQrPage(startAction: action)));
@@ -119,7 +178,25 @@ class _PublicHeader extends StatelessWidget {
   final ValueChanged<PublicSection> onSection;
   final VoidCallback onLogin, onAccount;
   final ValueChanged<Locale> onLocaleChanged;
-  @override Widget build(BuildContext context) => Material(elevation: 1, color: Colors.white, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: LayoutBuilder(builder: (context, constraints) { final wide = constraints.maxWidth >= 900; return Row(children: [Image.asset('assets/public/logo.webp', width: 36, height: 36), const SizedBox(width: 8), const Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xff12263a)))), if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)), PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]), if (user == null) TextButton(onPressed: onLogin, child: Text(copy.login)) else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!))]; }));
+  @override
+  Widget build(BuildContext context) => Material(
+        elevation: 1,
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: LayoutBuilder(builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            return Row(children: [
+              Image.asset('assets/public/logo.webp', width: 36, height: 36),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xff12263a)))),
+              if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)),
+              PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]),
+              if (user == null) TextButton(onPressed: onLogin, child: Text(copy.login)) else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
+            ];
+          }),
+        ),
+      );
   Future<void> _showMenu(BuildContext context) async { final selected = await showModalBottomSheet<PublicSection>(context: context, showDragHandle: true, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index])))))); if (selected != null) onSection(selected); }
 }
 
