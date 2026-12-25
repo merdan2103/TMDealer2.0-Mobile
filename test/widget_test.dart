@@ -96,45 +96,13 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('TMDealer Mobile starts on the public Vista home in Russian', (tester) async {
+  testWidgets('TMDealer Mobile starts on the phone login screen in Russian', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('TMDealer'), findsWidgets);
-    expect(
-      find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
-      findsOneWidget,
-    );
-    expect(find.text('Сканировать QR-код'), findsOneWidget);
+    expect(find.text('Вход в TMDealer'), findsOneWidget);
+    expect(find.text('Номер телефона'), findsOneWidget);
+    expect(find.text('Получить код'), findsOneWidget);
     expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
-  });
-
-  testWidgets('Vista header reacts to an in-place authenticated state', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final controller = _FakeAuthController();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [authControllerProvider.overrideWith((ref) => controller)],
-        child: const TMDealerApp(),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Войти'), findsOneWidget);
-    controller.state = const AuthState(
-      status: AuthStatus.authenticated,
-      user: CurrentUser(id: 7, phone: '+99365000007', firstName: 'Ayna'),
-    );
-    await tester.pump();
-
-    expect(find.text('Войти'), findsNothing);
-    expect(find.byTooltip('Меню аккаунта'), findsOneWidget);
-    await tester.tap(find.byTooltip('Меню аккаунта'));
-    await tester.pumpAndSettle();
-    expect(find.text('Личный кабинет'), findsOneWidget);
-    controller.state = const AuthState(status: AuthStatus.signedOut);
-    await tester.pump();
-    expect(find.text('Войти'), findsOneWidget);
   });
 
   testWidgets('Turkmen locale renders localized text without exception', (tester) async {
@@ -142,39 +110,6 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('TMDealer-e giriş'), findsOneWidget);
-  });
-
-  testWidgets('Vista mobile menu navigates home and uses color-only selection', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await pumpApp(tester);
-
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
-    for (final label in ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(find.byIcon(Icons.check), findsNothing);
-    expect(find.byIcon(Icons.circle_outlined), findsNothing);
-
-    const menuLabels = ['Главная', 'Как это работает', 'Возможности', 'О платформе', 'Партнёры', 'Контакты'];
-    for (final label in menuLabels) {
-      if (label != 'Главная') {
-        await tester.tap(find.byIcon(Icons.menu));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
-      if (label == 'Главная') {
-        expect(
-          find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('Проверяйте подлинность.')),
-          findsOneWidget,
-        );
-      } else {
-        expect(find.text(label), findsWidgets);
-      }
-    }
   });
 
   testWidgets('English locale renders localized text without exception', (tester) async {
@@ -218,12 +153,6 @@ void main() {
       ),
     );
     await tester.pump();
-    // Authenticated users now start on the public Vista home. Open the
-    // account menu and enter the cabinet before checking its drawer.
-    await tester.tap(find.byTooltip('Меню аккаунта'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Личный кабинет'));
-    await tester.pumpAndSettle();
     final scaffoldState = tester.state<ScaffoldState>(find.byKey(const Key('workspace-scaffold')));
     scaffoldState.openDrawer();
     await tester.pump();

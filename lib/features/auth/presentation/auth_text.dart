@@ -10,9 +10,6 @@ class AuthText {
     final language = Localizations.localeOf(context).languageCode;
     const values = <String, Map<String, String>>{
       'phoneTitle': {'ru': 'Вход в TMDealer', 'tk': 'TMDealer-e giriş', 'en': 'Sign in to TMDealer'},
-      'login': {'ru': 'Войти', 'tk': 'Girmek', 'en': 'Sign in'},
-      'accountMenu': {'ru': 'Меню аккаунта', 'tk': 'Hasap menýusy', 'en': 'Account menu'},
-      'accountCabinet': {'ru': 'Личный кабинет', 'tk': 'Şahsy kabinet', 'en': 'Account'},
       'phoneHint': {'ru': 'Номер телефона', 'tk': 'Telefon belgisi', 'en': 'Phone number'},
       'sendCode': {'ru': 'Получить код', 'tk': 'Kody al', 'en': 'Send code'},
       'otpTitle': {'ru': 'Введите код из SMS', 'tk': 'SMS kody giriziň', 'en': 'Enter SMS code'},

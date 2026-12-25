@@ -36,7 +36,7 @@ class _PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(title, style: const TextStyle(fontFamily: 'Comfortaa', fontSize: 20, fontWeight: FontWeight.w700, height: 1.14, letterSpacing: -.5)),
+          title: Text(title),
           actions: [
             PopupMenuButton<Locale>(
               onSelected: onLocaleChanged,
@@ -63,10 +63,9 @@ class _PageFrame extends StatelessWidget {
 }
 
 class PhonePage extends ConsumerStatefulWidget {
-  const PhonePage({super.key, required this.onLocaleChanged, this.error, this.returnToPublic = false});
+  const PhonePage({super.key, required this.onLocaleChanged, this.error});
   final ValueChanged<Locale> onLocaleChanged;
   final Object? error;
-  final bool returnToPublic;
   @override
   ConsumerState<PhonePage> createState() => _PhonePageState();
 }
@@ -79,33 +78,14 @@ class _PhonePageState extends ConsumerState<PhonePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.returnToPublic) {
-      ref.listen<AuthState>(authControllerProvider, (previous, next) {
-        if (!mounted) return;
-        final route = ModalRoute.of(context)!;
-        if (next.status == AuthStatus.otpRequested && previous?.status != AuthStatus.otpRequested && route.isCurrent) {
-          Navigator.of(context).push<void>(MaterialPageRoute(
-            builder: (_) => OtpPage(onLocaleChanged: widget.onLocaleChanged),
-          )).then((_) {
-            if (mounted) ref.read(authControllerProvider.notifier).cancelOtp();
-          });
-        } else if (next.status == AuthStatus.authenticated) {
-          Navigator.of(context).popUntil((r) => r == route);
-          if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
-        } else if (next.status == AuthStatus.signedOut && previous?.status == AuthStatus.otpRequested) {
-          Navigator.of(context).popUntil((r) => r == route);
-        }
-      });
-    }
-    final error = widget.returnToPublic ? ref.watch(authControllerProvider).error : widget.error;
     return _PageFrame(
         title: AuthText.value(context, 'phoneTitle'),
         onLocaleChanged: widget.onLocaleChanged,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AuthText.value(context, 'phoneHint'))),
-          if (error != null) ...[
+          if (widget.error != null) ...[
             const SizedBox(height: 12),
-            Text(AuthText.error(context, error), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(AuthText.error(context, widget.error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 16),
           FilledButton(

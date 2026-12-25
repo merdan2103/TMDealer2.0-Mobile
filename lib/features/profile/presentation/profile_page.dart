@@ -10,11 +10,10 @@ import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/auth_text.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
-  const ProfilePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged, this.openSessions = false});
+  const ProfilePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<ThemeMode> onThemeChanged;
-  final bool openSessions;
   @override ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
@@ -41,7 +40,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     postal = TextEditingController(text: '${user.address['postal'] ?? ''}');
     avatarData = user.avatarData;
     selectedTheme = switch (user.preferences['theme']) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system };
-    if (widget.openSessions) WidgetsBinding.instance.addPostFrameCallback((_) => _loadSessions());
   }
 
   @override
