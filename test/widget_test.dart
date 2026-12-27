@@ -130,6 +130,8 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.dark,
           locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
           home: PublicHomePage(onLocaleChanged: (_) {}, onThemeChanged: (_) {}),
         ),
       ),
