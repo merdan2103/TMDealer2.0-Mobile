@@ -9,10 +9,9 @@ import '../domain/workspace_models.dart';
 import 'operation_pages.dart';
 
 class WorkspacePage extends ConsumerStatefulWidget {
-  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged, required this.onThemeChanged, this.initialSection = WorkspaceSection.overview, this.openSessions = false});
+  const WorkspacePage({super.key, required this.user, required this.onLocaleChanged, this.initialSection = WorkspaceSection.overview, this.openSessions = false});
   final CurrentUser user;
   final ValueChanged<Locale> onLocaleChanged;
-  final ValueChanged<ThemeMode> onThemeChanged;
   final WorkspaceSection initialSection;
   final bool openSessions;
   @override
@@ -30,33 +29,26 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       if (next.status != AuthStatus.authenticated && mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     });
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onLocaleChanged: widget.onLocaleChanged, onThemeChanged: widget.onThemeChanged, onNavigate: _select, openSessions: widget.openSessions);
+    final content = _WorkspaceContent(item: _item, user: widget.user, onLogout: () => ref.read(authControllerProvider.notifier).logout(), onNavigate: _select, openSessions: widget.openSessions);
     return Scaffold(
       key: const Key('workspace-scaffold'),
       appBar: AppBar(
         title: Text(AuthText.value(context, _item.title)),
-        leading: wide
-            ? null
-            : Builder(
-                builder: (context) => IconButton(
-                  key: const Key('open-app-drawer'),
-                  tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-                  icon: const Icon(Icons.menu),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
-              ),
-        actions: [
-          PopupMenuButton<Locale>(
-            onSelected: widget.onLocaleChanged,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: Locale('ru'), child: Text('Русский')),
-              PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')),
-              PopupMenuItem(value: Locale('en'), child: Text('English')),
-            ],
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            key: const Key('open-app-drawer'),
+            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+            icon: const Icon(Icons.menu),
+            onPressed: () => Scaffold.of(context).openDrawer(),
           ),
+        ),
+        actions: [
+          _WorkspaceLanguageSelector(onLocaleChanged: widget.onLocaleChanged),
+          IconButton(tooltip: AuthText.value(context, 'profile'), icon: const Icon(Icons.account_circle_outlined), onPressed: () => _select(WorkspaceSection.profile)),
         ],
       ),
-      drawer: wide ? null : _WorkspaceDrawer(sections: _sections, selected: _selected, onSelected: _select),
+      drawer: _WorkspaceDrawer(sections: _sections, selected: _selected, onSelected: _select),
       body: wide
           ? Row(children: [SizedBox(width: 240, child: _WorkspaceNavigation(sections: _sections, selected: _selected, onSelected: _select)), Expanded(child: content)])
           : content,
@@ -109,17 +101,42 @@ class _WorkspaceDrawer extends StatelessWidget {
 }
 
 class _WorkspaceContent extends ConsumerWidget {
-  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onLocaleChanged, required this.onThemeChanged, required this.onNavigate, required this.openSessions});
+  const _WorkspaceContent({required this.item, required this.user, required this.onLogout, required this.onNavigate, required this.openSessions});
   final WorkspaceItem item;
   final CurrentUser user;
   final VoidCallback onLogout;
-  final ValueChanged<Locale> onLocaleChanged;
-  final ValueChanged<ThemeMode> onThemeChanged;
   final ValueChanged<WorkspaceSection> onNavigate;
   final bool openSessions;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged, openSessions: openSessions);
+    if (item.section == WorkspaceSection.profile) return ProfilePage(user: user, openSessions: openSessions);
     return OperationPage(section: item.section, user: user, onLogout: onLogout, onNavigate: onNavigate);
+  }
+}
+
+class _WorkspaceLanguageSelector extends StatelessWidget {
+  const _WorkspaceLanguageSelector({required this.onLocaleChanged});
+  final ValueChanged<Locale> onLocaleChanged;
+
+  String _label(Locale locale) => switch (locale.languageCode) {
+        'ru' => 'Ru',
+        'tk' => 'Tm',
+        _ => 'En',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    return PopupMenuButton<Locale>(
+      key: const Key('workspace-language-selector'),
+      tooltip: 'Language',
+      padding: EdgeInsets.zero,
+      onSelected: onLocaleChanged,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Text(_label(locale), style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(width: 2), const Icon(Icons.keyboard_arrow_down, size: 18)]),
+      ),
+      itemBuilder: (_) => const [PopupMenuItem(value: Locale('en'), child: Text('En')), PopupMenuItem(value: Locale('ru'), child: Text('Ru')), PopupMenuItem(value: Locale('tk'), child: Text('Tm'))],
+    );
   }
 }

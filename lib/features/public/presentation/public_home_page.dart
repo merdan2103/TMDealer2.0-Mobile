@@ -146,14 +146,13 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
   Future<void> _openLogin() => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PublicAuthPage(onLocaleChanged: widget.onLocaleChanged)));
 
   Future<void> _openAccount() async {
-    final action = await showModalBottomSheet<_AccountAction>(context: context, showDragHandle: true, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [ListTile(leading: const Icon(Icons.dashboard_outlined), title: Text(_copy.account), onTap: () => Navigator.pop(context, _AccountAction.account)), ListTile(leading: const Icon(Icons.person_outline), title: Text(_copy.profile), onTap: () => Navigator.pop(context, _AccountAction.profile)), ListTile(leading: const Icon(Icons.devices_outlined), title: Text(_copy.sessions), onTap: () => Navigator.pop(context, _AccountAction.sessions)), ListTile(leading: const Icon(Icons.palette_outlined), title: Text(_copy.theme), onTap: () => Navigator.pop(context, _AccountAction.theme)), ListTile(leading: const Icon(Icons.logout), title: Text(_copy.logout), onTap: () => Navigator.pop(context, _AccountAction.logout))])));
+    final action = await showModalBottomSheet<_AccountAction>(context: context, showDragHandle: true, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [ListTile(leading: const Icon(Icons.dashboard_outlined), title: Text(_copy.account), onTap: () => Navigator.pop(context, _AccountAction.account)), ListTile(leading: const Icon(Icons.person_outline), title: Text(_copy.profile), onTap: () => Navigator.pop(context, _AccountAction.profile)), ListTile(leading: const Icon(Icons.devices_outlined), title: Text(_copy.sessions), onTap: () => Navigator.pop(context, _AccountAction.sessions)), ListTile(leading: const Icon(Icons.logout), title: Text(_copy.logout), onTap: () => Navigator.pop(context, _AccountAction.logout))])));
     if (!mounted || action == null) return;
     final user = ref.read(authControllerProvider).user;
     if (action == _AccountAction.logout) { await ref.read(authControllerProvider.notifier).logout(); return; }
-    if (action == _AccountAction.theme) { _chooseTheme(); return; }
     if (user == null) return;
     final section = action == _AccountAction.profile || action == _AccountAction.sessions ? WorkspaceSection.profile : WorkspaceSection.overview;
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WorkspacePage(user: user, initialSection: section, openSessions: action == _AccountAction.sessions, onLocaleChanged: widget.onLocaleChanged, onThemeChanged: widget.onThemeChanged)));
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WorkspacePage(user: user, initialSection: section, openSessions: action == _AccountAction.sessions, onLocaleChanged: widget.onLocaleChanged)));
   }
 
   Future<void> _chooseTheme() async {
@@ -162,7 +161,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
   }
 }
 
-enum _AccountAction { account, profile, sessions, theme, logout }
+enum _AccountAction { account, profile, sessions, logout }
 
 class _PagePadding extends StatelessWidget {
   const _PagePadding({required this.child});
@@ -186,20 +185,10 @@ class _PublicHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 1400;
-            final compact = constraints.maxWidth < 900;
             final languageSelector = _PublicLanguageSelector(onLocaleChanged: onLocaleChanged);
             final accountAction = user == null
-                ? TextButton(onPressed: onLogin, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(copy.login))
+                ? TextButton(onPressed: onLogin, style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(copy.login))
                 : IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!));
-            final firstRow = Row(children: [
-              Image.asset('assets/public/logo.webp', width: 36, height: 36),
-              const SizedBox(width: 8),
-              Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))),
-              languageSelector,
-              if (user == null && wide) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)),
-              accountAction,
-            ]);
-            final menuButton = Align(alignment: Alignment.centerLeft, child: IconButton(key: const Key('public-mobile-menu-toggle'), tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)));
             if (wide) return Row(children: [
               Image.asset('assets/public/logo.webp', width: 36, height: 36),
               const SizedBox(width: 8),
@@ -208,7 +197,17 @@ class _PublicHeader extends StatelessWidget {
               if (user == null) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)),
               accountAction,
             ]);
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [firstRow, if (compact) menuButton else Align(alignment: Alignment.centerLeft, child: menuButton)]);
+            return SizedBox(
+              height: 56,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(alignment: Alignment.centerLeft, child: IconButton(key: const Key('public-mobile-menu-toggle'), tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context))),
+                  Center(child: Row(mainAxisSize: MainAxisSize.min, children: [Image.asset('assets/public/logo.webp', width: 34, height: 34), const SizedBox(width: 7), Text('TMDealer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))])),
+                  Align(alignment: Alignment.centerRight, child: Row(mainAxisSize: MainAxisSize.min, children: [languageSelector, accountAction])),
+                ],
+              ),
+            );
           }),
         ),
       );
@@ -222,6 +221,7 @@ class _PublicHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
+              ListTile(leading: const Icon(Icons.language), title: const Text('En / Ru / Tm'), trailing: _PublicLanguageSelector(onLocaleChanged: onLocaleChanged)),
               ListTile(leading: const Icon(Icons.palette_outlined), title: Text(copy.theme), onTap: () { Navigator.pop(context); onTheme(); }),
             ],
           ),

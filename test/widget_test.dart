@@ -149,14 +149,14 @@ void main() {
     expect(find.byTooltip('Открыть меню'), findsOneWidget);
   });
 
-  testWidgets('mobile header places hamburger below the logo row', (tester) async {
+  testWidgets('mobile header keeps hamburger, logo and actions on one row', (tester) async {
     await tester.binding.setSurfaceSize(const Size(768, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpApp(tester);
 
     final languageRect = tester.getRect(find.byKey(const Key('public-language-selector')));
     final menuRect = tester.getRect(find.byKey(const Key('public-mobile-menu-toggle')));
-    expect(menuRect.top, greaterThan(languageRect.bottom));
+    expect((menuRect.center.dy - languageRect.center.dy).abs(), lessThan(20));
     expect(menuRect.left, lessThan(languageRect.left));
   });
 

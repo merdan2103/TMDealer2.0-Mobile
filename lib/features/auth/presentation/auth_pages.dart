@@ -11,9 +11,8 @@ import '../../workspace/presentation/workspace_pages.dart';
 import '../../qr/domain/qr_input.dart';
 
 class AuthGate extends ConsumerWidget {
-  const AuthGate({super.key, required this.onLocaleChanged, required this.onThemeChanged});
+  const AuthGate({super.key, required this.onLocaleChanged});
   final ValueChanged<Locale> onLocaleChanged;
-  final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,7 +21,7 @@ class AuthGate extends ConsumerWidget {
     if (state.user?.isSuperuser == true) {
       return PhonePage(onLocaleChanged: onLocaleChanged, error: const MobileAdminAccessException());
     }
-    if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged, onThemeChanged: onThemeChanged);
+    if (state.status == AuthStatus.authenticated && state.user != null) return WorkspacePage(user: state.user!, onLocaleChanged: onLocaleChanged);
     if (state.status == AuthStatus.otpRequested) return OtpPage(onLocaleChanged: onLocaleChanged);
     return PhonePage(onLocaleChanged: onLocaleChanged, error: state.error);
   }
@@ -40,11 +39,14 @@ class _PageFrame extends StatelessWidget {
           title: Text(title),
           actions: [
             PopupMenuButton<Locale>(
+              tooltip: 'Language',
+              padding: EdgeInsets.zero,
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: Text(switch (Localizations.localeOf(context).languageCode) { 'ru' => 'Ru', 'tk' => 'Tm', _ => 'En' }, style: const TextStyle(fontWeight: FontWeight.w700))),
               onSelected: onLocaleChanged,
               itemBuilder: (_) => const [
-                PopupMenuItem(value: Locale('ru'), child: Text('Русский')),
-                PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')),
-                PopupMenuItem(value: Locale('en'), child: Text('English')),
+                PopupMenuItem(value: Locale('en'), child: Text('En')),
+                PopupMenuItem(value: Locale('ru'), child: Text('Ru')),
+                PopupMenuItem(value: Locale('tk'), child: Text('Tm')),
               ],
             ),
           ],
