@@ -123,6 +123,8 @@ void main() {
   });
 
   testWidgets('unauthenticated users can choose a theme from the public header', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     ThemeMode? selectedTheme;
     final controller = _FakeAuthController();
     await tester.pumpWidget(
@@ -138,10 +140,8 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Открыть меню'));
-    await tester.pumpAndSettle();
-    expect(find.text('Тема оформления'), findsOneWidget);
-    await tester.tap(find.text('Тема оформления'));
+    expect(find.byTooltip('Тема оформления'), findsOneWidget);
+    await tester.tap(find.byTooltip('Тема оформления'));
     await tester.pumpAndSettle();
     expect(find.text('Тёмная'), findsOneWidget);
     await tester.tap(find.text('Тёмная'));
