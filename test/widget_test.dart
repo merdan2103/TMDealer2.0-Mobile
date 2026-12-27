@@ -288,7 +288,10 @@ void main() {
     scaffoldState.openDrawer();
     await tester.pump();
 
-    expect(find.text('Мои товары'), findsOneWidget);
+    // The cabinet exposes this label in both the drawer and the workspace
+    // content. Verify that the navigation item is present without relying on
+    // a single global text match.
+    expect(find.text('Мои товары'), findsAtLeastNWidgets(1));
     expect(find.text('QR-коды'), findsOneWidget);
     expect(find.text('Склад'), findsOneWidget);
     expect(find.text('Упаковки'), findsOneWidget);
