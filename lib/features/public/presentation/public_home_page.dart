@@ -186,14 +186,29 @@ class _PublicHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 1400;
-            return Row(children: [
+            final compact = constraints.maxWidth < 900;
+            final languageSelector = _PublicLanguageSelector(onLocaleChanged: onLocaleChanged);
+            final accountAction = user == null
+                ? TextButton(onPressed: onLogin, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(copy.login))
+                : IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!));
+            final firstRow = Row(children: [
               Image.asset('assets/public/logo.webp', width: 36, height: 36),
               const SizedBox(width: 8),
               Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))),
-              if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)),
-              PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]),
-              if (user == null) ...[if (wide) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)), TextButton(onPressed: onLogin, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(copy.login))] else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
+              languageSelector,
+              if (user == null && wide) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)),
+              accountAction,
             ]);
+            final menuButton = Align(alignment: Alignment.centerLeft, child: IconButton(key: const Key('public-mobile-menu-toggle'), tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)));
+            if (wide) return Row(children: [
+              Image.asset('assets/public/logo.webp', width: 36, height: 36),
+              const SizedBox(width: 8),
+              Expanded(child: _DesktopNav(copy: copy, section: section, onSection: onSection)),
+              languageSelector,
+              if (user == null) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)),
+              accountAction,
+            ]);
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [firstRow, if (compact) menuButton else Align(alignment: Alignment.centerLeft, child: menuButton)]);
           }),
         ),
       );
@@ -214,6 +229,42 @@ class _PublicHeader extends StatelessWidget {
       ),
     );
     if (selected != null) onSection(selected);
+  }
+}
+
+class _PublicLanguageSelector extends StatelessWidget {
+  const _PublicLanguageSelector({required this.onLocaleChanged});
+  final ValueChanged<Locale> onLocaleChanged;
+
+  String _label(Locale locale) => switch (locale.languageCode) {
+        'ru' => 'Ru',
+        'tk' => 'Tm',
+        _ => 'En',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final color = Theme.of(context).colorScheme.onSurface;
+    return PopupMenuButton<Locale>(
+      key: const Key('public-language-selector'),
+      tooltip: 'Language',
+      onSelected: onLocaleChanged,
+      padding: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(_label(locale), style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 2),
+          Icon(Icons.keyboard_arrow_down, size: 18, color: color),
+        ]),
+      ),
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: Locale('en'), child: Text('En')),
+        PopupMenuItem(value: Locale('ru'), child: Text('Ru')),
+        PopupMenuItem(value: Locale('tk'), child: Text('Tm')),
+      ],
+    );
   }
 }
 

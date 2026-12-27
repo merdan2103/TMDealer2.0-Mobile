@@ -105,7 +105,34 @@ void main() {
     expect(find.text('Сканировать камерой'), findsOneWidget);
     expect(find.text('Загрузить QR-файл'), findsOneWidget);
     expect(find.text('Войти'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<Locale>), findsOneWidget);
+    expect(find.byKey(const Key('public-language-selector')), findsOneWidget);
+    expect(find.text('Ru'), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+  });
+
+  testWidgets('public header exposes En Ru Tm language selector', (tester) async {
+    Locale? selected;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authControllerProvider.overrideWith((ref) => _FakeAuthController())],
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          home: PublicHomePage(onLocaleChanged: (locale) => selected = locale, onThemeChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('public-language-selector')));
+    await tester.pumpAndSettle();
+    expect(find.text('En'), findsOneWidget);
+    expect(find.text('Ru'), findsNWidgets(2));
+    expect(find.text('Tm'), findsOneWidget);
+    await tester.tap(find.text('En'));
+    await tester.pumpAndSettle();
+    expect(selected, const Locale('en'));
   });
 
   testWidgets('public mobile menu switches sections and closes after selection', (tester) async {
@@ -120,6 +147,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Партнёры TMDealer'), findsOneWidget);
     expect(find.byTooltip('Открыть меню'), findsOneWidget);
+  });
+
+  testWidgets('mobile header places hamburger below the logo row', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(768, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpApp(tester);
+
+    final languageRect = tester.getRect(find.byKey(const Key('public-language-selector')));
+    final menuRect = tester.getRect(find.byKey(const Key('public-mobile-menu-toggle')));
+    expect(menuRect.top, greaterThan(languageRect.bottom));
+    expect(menuRect.left, lessThan(languageRect.left));
   });
 
   testWidgets('unauthenticated users can choose a theme from the public header', (tester) async {
