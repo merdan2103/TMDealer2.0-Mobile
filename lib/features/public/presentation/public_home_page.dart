@@ -202,12 +202,14 @@ class _PublicHeader extends StatelessWidget {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
-            ListTile(leading: const Icon(Icons.palette_outlined), title: Text(copy.theme), onTap: () { Navigator.pop(context); onTheme(); }),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
+              ListTile(leading: const Icon(Icons.palette_outlined), title: Text(copy.theme), onTap: () { Navigator.pop(context); onTheme(); }),
+            ],
+          ),
         ),
       ),
     );
