@@ -180,7 +180,7 @@ void main() {
       expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
       expect(find.text('En / Ru / Tm'), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.pageBack();
+      Navigator.of(tester.element(find.byIcon(Icons.groups_outlined))).pop();
       await tester.pumpAndSettle();
     }
   });
