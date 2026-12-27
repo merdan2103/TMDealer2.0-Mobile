@@ -185,7 +185,7 @@ class _PublicHeader extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: LayoutBuilder(builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 1100;
+            final wide = constraints.maxWidth >= 1400;
             return Row(children: [
               Image.asset('assets/public/logo.webp', width: 36, height: 36),
               const SizedBox(width: 8),

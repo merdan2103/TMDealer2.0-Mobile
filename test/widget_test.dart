@@ -123,7 +123,7 @@ void main() {
   });
 
   testWidgets('unauthenticated users can choose a theme from the public header', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 844));
+    await tester.binding.setSurfaceSize(const Size(1440, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     ThemeMode? selectedTheme;
     final controller = _FakeAuthController();
