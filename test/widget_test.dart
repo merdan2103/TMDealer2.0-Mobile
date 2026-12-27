@@ -123,6 +123,8 @@ void main() {
   });
 
   testWidgets('public pages keep readable contrast in dark theme', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final controller = _FakeAuthController();
     await tester.pumpWidget(
       ProviderScope(
