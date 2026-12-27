@@ -168,6 +168,23 @@ void main() {
     expect(menuRect.left, lessThan(languageRect.left));
   });
 
+  testWidgets('public menu fits supported narrow widths', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final width in [360.0, 390.0, 430.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 844));
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+      expect(find.text('En / Ru / Tm'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('unauthenticated users can choose a theme from the public header', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
