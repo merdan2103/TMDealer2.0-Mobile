@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:tmdealer_mobile/app/app.dart';
 import 'package:tmdealer_mobile/app/localization/app_localizations.dart';
+import 'package:tmdealer_mobile/app/theme/app_theme.dart';
 import 'package:tmdealer_mobile/core/network/api_client.dart';
 import 'package:tmdealer_mobile/core/storage/token_store.dart';
 import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
@@ -16,6 +17,7 @@ import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/auth/presentation/auth_text.dart';
 import 'package:tmdealer_mobile/features/auth/domain/auth_models.dart';
 import 'package:tmdealer_mobile/features/warehouse/data/warehouse_repository.dart';
+import 'package:tmdealer_mobile/features/public/presentation/public_home_page.dart';
 import 'package:tmdealer_mobile/features/workspace/presentation/workspace_pages.dart';
 
 class _FakeTokenStore implements TokenStore {
@@ -118,6 +120,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Партнёры TMDealer'), findsOneWidget);
     expect(find.byTooltip('Открыть меню'), findsOneWidget);
+  });
+
+  testWidgets('public pages keep readable contrast in dark theme', (tester) async {
+    final controller = _FakeAuthController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authControllerProvider.overrideWith((ref) => controller)],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          locale: const Locale('ru'),
+          home: PublicHomePage(onLocaleChanged: (_) {}, onThemeChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final scaffold = tester.widget<Scaffold>(find.byKey(const Key('public-home-scaffold')));
+    expect(scaffold.backgroundColor, AppTheme.dark.scaffoldBackgroundColor);
+    final heroTitle = tester.widget<Text>(find.text('Проверяйте товар.'));
+    expect(heroTitle.style?.color, AppTheme.dark.colorScheme.onSurface);
+
+    await tester.tap(find.byTooltip('Открыть меню'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Возможности'));
+    await tester.pumpAndSettle();
+    final sectionTitle = tester.widget<Text>(find.text('Возможности'));
+    expect(sectionTitle.style?.color, AppTheme.dark.colorScheme.onSurface);
   });
 
   testWidgets('Turkmen locale renders localized text without exception', (tester) async {

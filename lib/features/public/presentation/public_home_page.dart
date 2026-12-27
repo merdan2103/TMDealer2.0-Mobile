@@ -50,7 +50,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final copy = _copy;
-    return Scaffold(key: const Key('public-home-scaffold'), backgroundColor: const Color(0xfff8fafc), body: SafeArea(child: Column(children: [
+    return Scaffold(key: const Key('public-home-scaffold'), backgroundColor: Theme.of(context).scaffoldBackgroundColor, body: SafeArea(child: Column(children: [
       _PublicHeader(copy: copy, section: _section, user: auth.user, onSection: (value) => setState(() => _section = value), onLogin: _openLogin, onAccount: _openAccount, onLocaleChanged: widget.onLocaleChanged),
       if (auth.status == AuthStatus.restoring) const LinearProgressIndicator(minHeight: 2),
       Expanded(child: SingleChildScrollView(key: const Key('public-home-scroll'), padding: const EdgeInsets.only(bottom: 28), child: _sectionBody(copy))),
@@ -73,7 +73,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
     ...copy.benefits.asMap().entries.map((entry) => Card(margin: const EdgeInsets.only(bottom: 10), child: ListTile(leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon([Icons.shield_outlined, Icons.bolt, Icons.inventory_2_outlined][entry.key], color: Theme.of(context).colorScheme.primary)), title: Text(entry.value[0], style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(entry.value[1])))),
   ]));
 
-  Widget _heroText(_PublicCopy copy) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(copy.badge, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)), const SizedBox(height: 12), Text(copy.title, style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: const Color(0xff12263a))), Text(copy.accent, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 14), Text(copy.subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45))]);
+  Widget _heroText(_PublicCopy copy) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(copy.badge, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)), const SizedBox(height: 12), Text(copy.title, style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)), Text(copy.accent, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 14), Text(copy.subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45))]);
   Widget _heroImage() => ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.asset('assets/public/tmdealer-hero-box-phone.png', fit: BoxFit.cover, width: double.infinity));
   Widget _qrButtons(_PublicCopy copy) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [FilledButton.icon(onPressed: () => _openQr(QrStartAction.camera), icon: const Icon(Icons.camera_alt_outlined), label: Text(copy.scanCamera)), const SizedBox(height: 8), OutlinedButton.icon(onPressed: () => _openQr(QrStartAction.file), icon: const Icon(Icons.file_open_outlined), label: Text(copy.loadFile))]);
 
@@ -140,7 +140,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
           ),
         ]),
       );
-  Widget _heading(String title, String text) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: const Color(0xff12263a))), const SizedBox(height: 10), Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45))]);
+  Widget _heading(String title, String text) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)), const SizedBox(height: 10), Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45))]);
 
   void _openQr(QrStartAction action) => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PublicQrPage(startAction: action)));
   Future<void> _openLogin() => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PublicAuthPage(onLocaleChanged: widget.onLocaleChanged)));
@@ -181,7 +181,7 @@ class _PublicHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         elevation: 1,
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: LayoutBuilder(builder: (context, constraints) {
@@ -189,7 +189,7 @@ class _PublicHeader extends StatelessWidget {
             return Row(children: [
               Image.asset('assets/public/logo.webp', width: 36, height: 36),
               const SizedBox(width: 8),
-              const Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xff12263a)))),
+              Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))),
               if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)),
               PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]),
               if (user == null) TextButton(onPressed: onLogin, child: Text(copy.login)) else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
