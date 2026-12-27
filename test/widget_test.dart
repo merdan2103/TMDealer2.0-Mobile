@@ -122,6 +122,47 @@ void main() {
     expect(find.byTooltip('Открыть меню'), findsOneWidget);
   });
 
+  testWidgets('unauthenticated users can choose a theme from the public header', (tester) async {
+    ThemeMode? selectedTheme;
+    final controller = _FakeAuthController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authControllerProvider.overrideWith((ref) => controller)],
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          home: PublicHomePage(onLocaleChanged: (_) {}, onThemeChanged: (mode) => selectedTheme = mode),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Открыть меню'));
+    await tester.pumpAndSettle();
+    expect(find.text('Тема оформления'), findsOneWidget);
+    await tester.tap(find.text('Тема оформления'));
+    await tester.pumpAndSettle();
+    expect(find.text('Тёмная'), findsOneWidget);
+    await tester.tap(find.text('Тёмная'));
+    await tester.pumpAndSettle();
+    expect(selectedTheme, ThemeMode.dark);
+  });
+
+  testWidgets('all public sections are reachable from the mobile menu', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpApp(tester);
+    final sections = <String>['Партнёры', 'О платформе', 'Как это работает', 'Возможности', 'Контакты'];
+    for (final section in sections) {
+      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(section));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Открыть меню'), findsOneWidget);
+    }
+  });
+
   testWidgets('public pages keep readable contrast in dark theme', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));

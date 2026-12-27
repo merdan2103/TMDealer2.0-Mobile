@@ -51,7 +51,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
     final auth = ref.watch(authControllerProvider);
     final copy = _copy;
     return Scaffold(key: const Key('public-home-scaffold'), backgroundColor: Theme.of(context).scaffoldBackgroundColor, body: SafeArea(child: Column(children: [
-      _PublicHeader(copy: copy, section: _section, user: auth.user, onSection: (value) => setState(() => _section = value), onLogin: _openLogin, onAccount: _openAccount, onLocaleChanged: widget.onLocaleChanged),
+      _PublicHeader(copy: copy, section: _section, user: auth.user, onSection: (value) => setState(() => _section = value), onLogin: _openLogin, onAccount: _openAccount, onTheme: _chooseTheme, onLocaleChanged: widget.onLocaleChanged),
       if (auth.status == AuthStatus.restoring) const LinearProgressIndicator(minHeight: 2),
       Expanded(child: SingleChildScrollView(key: const Key('public-home-scroll'), padding: const EdgeInsets.only(bottom: 28), child: _sectionBody(copy))),
     ])));
@@ -171,12 +171,12 @@ class _PagePadding extends StatelessWidget {
 }
 
 class _PublicHeader extends StatelessWidget {
-  const _PublicHeader({required this.copy, required this.section, required this.user, required this.onSection, required this.onLogin, required this.onAccount, required this.onLocaleChanged});
+  const _PublicHeader({required this.copy, required this.section, required this.user, required this.onSection, required this.onLogin, required this.onAccount, required this.onTheme, required this.onLocaleChanged});
   final _PublicCopy copy;
   final PublicSection section;
   final CurrentUser? user;
   final ValueChanged<PublicSection> onSection;
-  final VoidCallback onLogin, onAccount;
+  final VoidCallback onLogin, onAccount, onTheme;
   final ValueChanged<Locale> onLocaleChanged;
   @override
   Widget build(BuildContext context) => Material(
@@ -192,12 +192,27 @@ class _PublicHeader extends StatelessWidget {
               Expanded(child: Text('TMDealer', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))),
               if (wide) ...[_DesktopNav(copy: copy, section: section, onSection: onSection), const SizedBox(width: 8)] else IconButton(tooltip: copy.menuOpen, icon: const Icon(Icons.menu), onPressed: () => _showMenu(context)),
               PopupMenuButton<Locale>(tooltip: 'Language', onSelected: onLocaleChanged, itemBuilder: (_) => const [PopupMenuItem(value: Locale('ru'), child: Text('Русский')), PopupMenuItem(value: Locale('tk'), child: Text('Türkmençe')), PopupMenuItem(value: Locale('en'), child: Text('English'))]),
-              if (user == null) TextButton(onPressed: onLogin, child: Text(copy.login)) else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
+              if (user == null) ...[if (wide) IconButton(tooltip: copy.theme, onPressed: onTheme, icon: const Icon(Icons.palette_outlined)), TextButton(onPressed: onLogin, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(copy.login))] else IconButton(tooltip: copy.accountMenu, onPressed: onAccount, icon: _avatar(user!)),
             ]);
           }),
         ),
       );
-  Future<void> _showMenu(BuildContext context) async { final selected = await showModalBottomSheet<PublicSection>(context: context, showDragHandle: true, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index])))))); if (selected != null) onSection(selected); }
+  Future<void> _showMenu(BuildContext context) async {
+    final selected = await showModalBottomSheet<PublicSection>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
+            ListTile(leading: const Icon(Icons.palette_outlined), title: Text(copy.theme), onTap: () { Navigator.pop(context); onTheme(); }),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) onSection(selected);
+  }
 }
 
 class _DesktopNav extends StatelessWidget {
