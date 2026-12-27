@@ -70,9 +70,22 @@ class _WorkspaceNavigation extends StatelessWidget {
         selectedIndex: sections.indexWhere((item) => item.section == selected),
         onDestinationSelected: (index) => onSelected(sections[index].section),
         labelType: NavigationRailLabelType.all,
-        destinations: sections.map((item) => NavigationRailDestination(icon: const SizedBox.shrink(), selectedIcon: const SizedBox.shrink(), label: Text(AuthText.value(context, item.title)))).toList(),
+        destinations: sections.map((item) => NavigationRailDestination(icon: Icon(_workspaceIcon(item.section)), selectedIcon: Icon(_workspaceIcon(item.section)), label: Text(AuthText.value(context, item.title)))).toList(),
       );
 }
+
+IconData _workspaceIcon(WorkspaceSection section) => switch (section) {
+      WorkspaceSection.overview => Icons.dashboard_outlined,
+      WorkspaceSection.products => Icons.inventory_2_outlined,
+      WorkspaceSection.qr => Icons.qr_code_2_outlined,
+      WorkspaceSection.warehouse => Icons.warehouse_outlined,
+      WorkspaceSection.packaging => Icons.all_inbox_outlined,
+      WorkspaceSection.transfers => Icons.swap_horiz_outlined,
+      WorkspaceSection.sales => Icons.point_of_sale_outlined,
+      WorkspaceSection.history => Icons.history_outlined,
+      WorkspaceSection.scan => Icons.qr_code_scanner_outlined,
+      WorkspaceSection.profile => Icons.person_outline,
+    };
 
 class _WorkspaceDrawer extends StatelessWidget {
   const _WorkspaceDrawer({required this.sections, required this.selected, required this.onSelected});
@@ -88,6 +101,7 @@ class _WorkspaceDrawer extends StatelessWidget {
                   selected: item.section == selected,
                   selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                   selectedColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                  leading: Icon(_workspaceIcon(item.section)),
                   title: Text(AuthText.value(context, item.title)),
                   onTap: () {
                     Navigator.of(context).pop();

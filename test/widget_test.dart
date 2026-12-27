@@ -142,6 +142,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Открыть меню'));
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    expect(find.byIcon(Icons.route_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    expect(find.byIcon(Icons.contact_page_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+    expect(find.text('En / Ru / Tm'), findsNothing);
     expect(find.text('Партнёры'), findsOneWidget);
     await tester.tap(find.text('Партнёры'));
     await tester.pumpAndSettle();

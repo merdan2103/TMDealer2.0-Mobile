@@ -12,6 +12,15 @@ import '../../workspace/presentation/workspace_page.dart';
 
 enum PublicSection { home, partners, about, howItWorks, features, contacts }
 
+const _publicMenuIcons = <IconData>[
+  Icons.home_outlined,
+  Icons.groups_outlined,
+  Icons.info_outline,
+  Icons.route_outlined,
+  Icons.star_border,
+  Icons.contact_page_outlined,
+];
+
 class _PublicCopy {
   const _PublicCopy({required this.menu, required this.login, required this.badge, required this.title, required this.accent, required this.subtitle, required this.benefits, required this.scanCamera, required this.loadFile, required this.menuOpen, required this.accountMenu, required this.account, required this.profile, required this.sessions, required this.logout, required this.theme, required this.light, required this.dark, required this.system, required this.partnersTitle, required this.partnersSubtitle, required this.partnerVerified, required this.aboutTitle, required this.aboutText, required this.howTitle, required this.howText, required this.featuresTitle, required this.featuresText, required this.contactsTitle, required this.contactsText, required this.writeEmail, required this.call, required this.scanResultTitle});
   final List<String> menu;
@@ -220,8 +229,7 @@ class _PublicHeader extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(index == 0 ? Icons.home_outlined : Icons.article_outlined), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
-              ListTile(leading: const Icon(Icons.language), title: const Text('En / Ru / Tm'), trailing: _PublicLanguageSelector(onLocaleChanged: onLocaleChanged)),
+              ...List.generate(copy.menu.length, (index) => ListTile(selected: index == section.index, leading: Icon(_publicMenuIcons[index]), title: Text(copy.menu[index]), onTap: () => Navigator.pop(context, PublicSection.values[index]))),
               ListTile(leading: const Icon(Icons.palette_outlined), title: Text(copy.theme), onTap: () { Navigator.pop(context); onTheme(); }),
             ],
           ),
