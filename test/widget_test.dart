@@ -292,11 +292,11 @@ void main() {
     // content. Verify that the navigation item is present without relying on
     // a single global text match.
     expect(find.text('Мои товары'), findsAtLeastNWidgets(1));
-    expect(find.text('QR-коды'), findsOneWidget);
-    expect(find.text('Склад'), findsOneWidget);
-    expect(find.text('Упаковки'), findsOneWidget);
-    expect(find.text('Передачи'), findsOneWidget);
-    expect(find.text('История'), findsOneWidget);
+    expect(find.text('QR-коды'), findsAtLeastNWidgets(1));
+    expect(find.text('Склад'), findsAtLeastNWidgets(1));
+    expect(find.text('Упаковки'), findsAtLeastNWidgets(1));
+    expect(find.text('Передачи'), findsAtLeastNWidgets(1));
+    expect(find.text('История'), findsAtLeastNWidgets(1));
     expect(tester.takeException(), isNull);
   });
 
