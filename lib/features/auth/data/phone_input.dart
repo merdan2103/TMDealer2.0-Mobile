@@ -73,6 +73,10 @@ class _TurkmenPhoneFieldState extends State<TurkmenPhoneField> {
   }
 
   void _changed(String value) {
+    if (!_allowedPhoneChars(value)) {
+      widget.onInvalid?.call();
+      return;
+    }
     final normalized = normalizeTurkmenPhone(value);
     final hasCountryPrefix = _hasCountryPrefix(value);
     if (hasCountryPrefix && normalized == null) {
@@ -91,6 +95,10 @@ class _TurkmenPhoneFieldState extends State<TurkmenPhoneField> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted || data?.text == null) return;
     final source = data!.text!;
+    if (!_allowedPhoneChars(source)) {
+      widget.onInvalid?.call();
+      return;
+    }
     final normalized = localTurkmenPhone(source);
     if (normalized == null && _hasCountryPrefix(source)) {
       widget.onInvalid?.call();
@@ -109,6 +117,8 @@ class _TurkmenPhoneFieldState extends State<TurkmenPhoneField> {
     final digits = value.replaceAll(RegExp(r'\D'), '');
     return value.trim().startsWith('+') || value.trim().startsWith('00') || digits.startsWith('993') || (digits.length > turkmenistanLocalPhoneLength && digits.startsWith('99'));
   }
+
+  static bool _allowedPhoneChars(String value) => RegExp(r'^[0-9+()\-\s]*$').hasMatch(value);
 
   @override
   void dispose() {

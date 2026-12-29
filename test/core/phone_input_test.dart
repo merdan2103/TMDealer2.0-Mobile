@@ -35,4 +35,11 @@ void main() {
     await tester.enterText(find.byType(TextField), '63046040');
     expect(value, '+99363046040');
   });
+
+  testWidgets('rejects letters in the editable part', (tester) async {
+    var invalid = false;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: TurkmenPhoneField(onChanged: (_) {}, onInvalid: () => invalid = true))));
+    await tester.enterText(find.byType(TextField), '63A46040');
+    expect(invalid, isTrue);
+  });
 }
