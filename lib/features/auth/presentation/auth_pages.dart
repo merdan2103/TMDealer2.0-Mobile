@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/auth_controller.dart';
 import '../data/otp_sms_service.dart';
+import '../data/phone_input.dart';
 import '../domain/auth_models.dart';
 import 'auth_text.dart';
 import '../../workspace/presentation/workspace_page.dart';
@@ -75,10 +76,9 @@ class PhonePage extends ConsumerStatefulWidget {
 }
 
 class _PhonePageState extends ConsumerState<PhonePage> {
-  final _phone = TextEditingController();
+  String _phone = '';
+  bool _phoneInvalid = false;
   bool _busy = false;
-  @override
-  void dispose() { _phone.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -86,16 +86,25 @@ class _PhonePageState extends ConsumerState<PhonePage> {
         title: AuthText.value(context, 'phoneTitle'),
         onLocaleChanged: widget.onLocaleChanged,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: AuthText.value(context, 'phoneHint'))),
+          TurkmenPhoneField(
+            value: _phone,
+            labelText: AuthText.value(context, 'phoneHint'),
+            onChanged: (value) => setState(() { _phone = value; _phoneInvalid = false; }),
+            onInvalid: () => setState(() => _phoneInvalid = true),
+          ),
+          if (_phoneInvalid) ...[
+            const SizedBox(height: 8),
+            Text(AuthText.value(context, 'phoneInvalid'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
           if (widget.error != null) ...[
             const SizedBox(height: 12),
             Text(AuthText.error(context, widget.error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _busy ? null : () async {
+            onPressed: _busy || normalizeTurkmenPhone(_phone) == null ? null : () async {
               setState(() => _busy = true);
-              await ref.read(authControllerProvider.notifier).requestOtp(_phone.text.trim());
+              await ref.read(authControllerProvider.notifier).requestOtp(normalizeTurkmenPhone(_phone)!);
               if (mounted) setState(() => _busy = false);
             },
             child: Text(_busy ? AuthText.value(context, 'loading') : AuthText.value(context, 'sendCode')),

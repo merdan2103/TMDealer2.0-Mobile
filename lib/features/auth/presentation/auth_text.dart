@@ -11,6 +11,7 @@ class AuthText {
     const values = <String, Map<String, String>>{
       'phoneTitle': {'ru': 'Вход в TMDealer', 'tk': 'TMDealer-e giriş', 'en': 'Sign in to TMDealer'},
       'phoneHint': {'ru': 'Номер телефона', 'tk': 'Telefon belgisi', 'en': 'Phone number'},
+      'phoneInvalid': {'ru': 'Введите 8 цифр номера Туркменистана после +993.', 'tk': '993-den soň Türkmenistanyň 8 belgili telefon belgisini giriziň.', 'en': 'Enter 8 local digits after +993.'},
       'sendCode': {'ru': 'Получить код', 'tk': 'Kody al', 'en': 'Send code'},
       'otpTitle': {'ru': 'Введите код из SMS', 'tk': 'SMS kody giriziň', 'en': 'Enter SMS code'},
       'verify': {'ru': 'Подтвердить', 'tk': 'Tassykla', 'en': 'Verify'},
