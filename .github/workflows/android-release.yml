@@ -191,7 +191,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = "merdan2103/TMDealer2.0-Mobile"
-          test "$GITHUB_REF_NAME" = "codex/mobile-full-workflow"
+          test "$GITHUB_REF_NAME" = "codex/mobile-full-workflow" || test "$GITHUB_REF_NAME" = "main"
           echo "repository=$GITHUB_REPOSITORY"
           echo "ref=$GITHUB_REF_NAME"
 
