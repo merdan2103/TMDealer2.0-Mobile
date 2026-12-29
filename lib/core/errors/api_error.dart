@@ -3,14 +3,15 @@ import 'dart:async';
 enum ApiErrorKind { network, timeout, unauthorized, forbidden, notFound, validation, conflict, rateLimited, unavailable, unknown }
 
 class ApiError implements Exception {
-  const ApiError({required this.kind, required this.message, this.statusCode, this.fieldErrors = const {}});
+  const ApiError({required this.kind, required this.message, this.statusCode, this.retryAfter, this.fieldErrors = const {}});
 
   final ApiErrorKind kind;
   final String message;
   final int? statusCode;
+  final int? retryAfter;
   final Map<String, String> fieldErrors;
 
-  factory ApiError.fromStatus(int statusCode, {String? message}) => ApiError(
+  factory ApiError.fromStatus(int statusCode, {String? message, int? retryAfter}) => ApiError(
         kind: switch (statusCode) {
           401 => ApiErrorKind.unauthorized,
           403 => ApiErrorKind.forbidden,
@@ -22,6 +23,7 @@ class ApiError implements Exception {
           _ => ApiErrorKind.unknown,
         },
         statusCode: statusCode,
+        retryAfter: retryAfter,
         message: message ?? 'API request failed',
       );
 

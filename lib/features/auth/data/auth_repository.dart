@@ -5,9 +5,12 @@ class AuthRepository {
   const AuthRepository(this._api);
   final ApiClient _api;
 
-  Future<int> requestOtp(String phone) async {
+  Future<OtpRequestResult> requestOtp(String phone) async {
     final response = await _api.post('/auth/request-otp/', {'phone': phone});
-    return (response['expires_in'] as num?)?.toInt() ?? 300;
+    return OtpRequestResult(
+      expiresIn: (response['expires_in'] as num?)?.toInt() ?? 300,
+      retryAfter: (response['retry_after'] as num?)?.toInt() ?? 30,
+    );
   }
 
   Future<AuthSession> verifyOtp({required String phone, required String code}) async {
@@ -22,4 +25,11 @@ class AuthRepository {
     final rawUser = response['user'];
     return CurrentUser.fromJson(rawUser is Map<String, dynamic> ? rawUser : response);
   }
+}
+
+class OtpRequestResult {
+  const OtpRequestResult({required this.expiresIn, required this.retryAfter});
+
+  final int expiresIn;
+  final int retryAfter;
 }

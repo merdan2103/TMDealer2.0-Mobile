@@ -56,7 +56,20 @@ class ApiClient {
 
   Map<String, dynamic> _decode(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiError.fromStatus(response.statusCode);
+      Map<String, dynamic>? payload;
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) payload = decoded;
+      } catch (_) {
+        // Keep the typed HTTP error when the server returns a non-JSON body.
+      }
+      final bodyRetryAfter = (payload?['retry_after'] as num?)?.toInt();
+      final headerRetryAfter = int.tryParse(response.headers['retry-after'] ?? '');
+      throw ApiError.fromStatus(
+        response.statusCode,
+        message: payload?['error'] as String? ?? payload?['detail'] as String?,
+        retryAfter: bodyRetryAfter ?? headerRetryAfter,
+      );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is Map<String, dynamic>) return decoded;
