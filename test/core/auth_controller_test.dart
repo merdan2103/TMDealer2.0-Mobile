@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:tmdealer_mobile/core/network/api_client.dart';
+import 'package:tmdealer_mobile/core/errors/api_error.dart';
 import 'package:tmdealer_mobile/core/storage/token_store.dart';
 import 'package:tmdealer_mobile/features/auth/application/auth_controller.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
@@ -33,8 +34,13 @@ class FakeTokenStore implements TokenStore {
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({this.profile = const CurrentUser(id: 1, phone: '+99365000000', firstName: 'Ayna')}) : super(ApiClient(baseUrl: 'https://example.invalid'));
   final CurrentUser profile;
+  OtpRequestResult otpResult = const OtpRequestResult(expiresIn: 300, retryAfter: 30);
+  ApiError? otpError;
   @override
-  Future<int> requestOtp(String phone) async => 300;
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    if (otpError != null) throw otpError!;
+    return otpResult;
+  }
   @override
   Future<AuthSession> verifyOtp({required String phone, required String code}) async => const AuthSession(accessToken: 'access', refreshToken: 'refresh');
   @override
@@ -52,6 +58,11 @@ void main() {
 
     await controller.requestOtp('+99365000000');
     expect(controller.state.status, AuthStatus.otpRequested);
+    final now = DateTime.now();
+    expect(controller.state.expiresAt!.difference(now).inSeconds, inInclusiveRange(299, 300));
+    expect(controller.state.resendAvailableAt!.difference(now).inSeconds, inInclusiveRange(29, 30));
+    expect(otpResendSecondsRemaining(now.add(const Duration(seconds: 30)), now), 30);
+    expect(otpResendSecondsRemaining(now.add(const Duration(seconds: 30)), now.add(const Duration(seconds: 30))), 0);
     await controller.verifyOtp('123456');
     expect(controller.state.status, AuthStatus.authenticated);
     expect(store.access, 'access');
@@ -103,5 +114,19 @@ void main() {
     expect(controller.state.error, isA<MobileAdminAccessException>());
     expect(store.access, isNull);
     expect(api.hasToken, isFalse);
+  });
+
+  test('uses retry_after for a resend rate limit and keeps the OTP screen', () async {
+    final store = FakeTokenStore();
+    final api = ApiClient(baseUrl: 'https://example.invalid');
+    final repository = FakeAuthRepository();
+    final controller = AuthController(repository, store, api);
+
+    await controller.requestOtp('+99365000000');
+    repository.otpError = const ApiError(kind: ApiErrorKind.rateLimited, message: 'limited', statusCode: 429, retryAfter: 17);
+    await controller.requestOtp('+99365000000');
+
+    expect(controller.state.status, AuthStatus.otpRequested);
+    expect(controller.state.resendAvailableAt!.difference(DateTime.now()).inSeconds, inInclusiveRange(16, 17));
   });
 }

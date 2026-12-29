@@ -152,7 +152,14 @@ class ApiClient {
   dynamic _decodeJson(http.Response response, {required String endpoint}) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final message = _errorMessage(response.body);
-      final error = ApiError.fromStatus(response.statusCode, message: message, endpoint: endpoint, responseBody: response.body);
+      final retryAfter = _retryAfter(response);
+      final error = ApiError.fromStatus(
+        response.statusCode,
+        message: message,
+        retryAfter: retryAfter,
+        endpoint: endpoint,
+        responseBody: response.body,
+      );
       if (error.kind == ApiErrorKind.unauthorized && hasToken) {
         final handler = onUnauthorized;
         if (handler != null) Future<void>.microtask(handler);
@@ -183,6 +190,19 @@ class ApiClient {
       // Keep the typed status error when a server returns non-JSON text.
     }
     return null;
+  }
+
+  int? _retryAfter(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final value = decoded['retry_after'];
+        if (value is num) return value.toInt();
+      }
+    } catch (_) {
+      // A non-JSON error body can still provide Retry-After in the header.
+    }
+    return int.tryParse(response.headers['retry-after'] ?? '');
   }
 
   String _safeEndpoint(Uri? uri) {

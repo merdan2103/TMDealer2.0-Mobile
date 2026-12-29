@@ -15,6 +15,7 @@ class AuthText {
       'otpTitle': {'ru': 'Введите код из SMS', 'tk': 'SMS kody giriziň', 'en': 'Enter SMS code'},
       'verify': {'ru': 'Подтвердить', 'tk': 'Tassykla', 'en': 'Verify'},
       'resend': {'ru': 'Отправить код повторно', 'tk': 'Kody täzeden iber', 'en': 'Resend code'},
+      'changeNumber': {'ru': 'Изменить номер', 'tk': 'Belgini üýtget', 'en': 'Change number'},
       'profile': {'ru': 'Профиль', 'tk': 'Profil', 'en': 'Profile'},
       'profilePersonalData': {'ru': 'Личные данные', 'tk': 'Şahsy maglumatlar', 'en': 'Personal data'},
       'contactInfo': {'ru': 'Контактная информация', 'tk': 'Habarlaşmak maglumatlary', 'en': 'Contact information'},

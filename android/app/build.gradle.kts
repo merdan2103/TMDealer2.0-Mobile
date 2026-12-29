@@ -67,6 +67,11 @@ android {
     }
 }
 
+dependencies {
+    // Native SMS User Consent/Retriever APIs; no READ_SMS or RECEIVE_SMS permission is needed.
+    implementation("com.google.android.gms:play-services-auth-api-phone:18.2.0")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

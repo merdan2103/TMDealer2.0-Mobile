@@ -7,20 +7,29 @@ import '../../../core/storage/token_store.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_models.dart';
 
+const otpResendCooldownSeconds = 30;
+
+int otpResendSecondsRemaining(DateTime? availableAt, DateTime now) {
+  if (availableAt == null) return 0;
+  return availableAt.difference(now).inSeconds.clamp(0, 3600).toInt();
+}
+
 enum AuthStatus { restoring, signedOut, otpRequested, authenticated }
 
 class AuthState {
-  const AuthState({required this.status, this.phone = '', this.expiresAt, this.user, this.error});
+  const AuthState({required this.status, this.phone = '', this.expiresAt, this.resendAvailableAt, this.user, this.error});
   final AuthStatus status;
   final String phone;
   final DateTime? expiresAt;
+  final DateTime? resendAvailableAt;
   final CurrentUser? user;
   final Object? error;
 
-  AuthState copyWith({AuthStatus? status, String? phone, DateTime? expiresAt, CurrentUser? user, Object? error, bool clearError = false}) => AuthState(
+  AuthState copyWith({AuthStatus? status, String? phone, DateTime? expiresAt, DateTime? resendAvailableAt, CurrentUser? user, Object? error, bool clearError = false}) => AuthState(
         status: status ?? this.status,
         phone: phone ?? this.phone,
         expiresAt: expiresAt ?? this.expiresAt,
+        resendAvailableAt: resendAvailableAt ?? this.resendAvailableAt,
         user: user ?? this.user,
         error: clearError ? null : error ?? this.error,
       );
@@ -42,6 +51,8 @@ class AuthController extends StateNotifier<AuthState> {
   final AuthRepository _repository;
   final TokenStore _tokenStore;
   final ApiClient _api;
+  bool _requestInFlight = false;
+  bool _verifyInFlight = false;
 
   Future<void> restoreSession() async {
     try {
@@ -73,18 +84,45 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> requestOtp(String phone) async {
+    if (_requestInFlight) return;
+    _requestInFlight = true;
     final before = state;
     try {
-      final seconds = await _repository.requestOtp(phone);
+      final result = await _repository.requestOtp(phone);
       if (state != before) return;
-      state = AuthState(status: AuthStatus.otpRequested, phone: phone, expiresAt: DateTime.now().add(Duration(seconds: seconds)));
+      final now = DateTime.now();
+      state = AuthState(
+        status: AuthStatus.otpRequested,
+        phone: phone,
+        expiresAt: now.add(Duration(seconds: result.expiresIn)),
+        resendAvailableAt: now.add(const Duration(seconds: otpResendCooldownSeconds)),
+      );
+    } on ApiError catch (error) {
+      if (state.status == AuthStatus.otpRequested && state.phone == phone && error.kind == ApiErrorKind.rateLimited) {
+        final retryAfter = (error.retryAfter ?? otpResendCooldownSeconds).clamp(1, 3600).toInt();
+        state = state.copyWith(
+          resendAvailableAt: DateTime.now().add(Duration(seconds: retryAfter)),
+          error: error,
+        );
+      } else if (state.status == AuthStatus.otpRequested && state.phone == phone) {
+        state = state.copyWith(error: error);
+      } else {
+        state = AuthState(status: AuthStatus.signedOut, phone: phone, error: error);
+      }
     } catch (error) {
-      if (state != before) return;
-      state = before.copyWith(phone: phone, error: error);
+      if (state.status == AuthStatus.otpRequested && state.phone == phone) {
+        state = state.copyWith(error: error);
+      } else {
+        state = AuthState(status: AuthStatus.signedOut, phone: phone, error: error);
+      }
+    } finally {
+      _requestInFlight = false;
     }
   }
 
   Future<void> verifyOtp(String code) async {
+    if (_verifyInFlight) return;
+    _verifyInFlight = true;
     final phone = state.phone;
     try {
       final session = await _repository.verifyOtp(phone: phone, code: code);
@@ -102,6 +140,8 @@ class AuthController extends StateNotifier<AuthState> {
       if (state.status == AuthStatus.otpRequested) state = state.copyWith(error: error);
     } catch (error) {
       if (state.status == AuthStatus.otpRequested) state = state.copyWith(error: error);
+    } finally {
+      _verifyInFlight = false;
     }
   }
 

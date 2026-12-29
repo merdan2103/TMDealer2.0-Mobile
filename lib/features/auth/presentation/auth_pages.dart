@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/auth_controller.dart';
+import '../data/otp_sms_service.dart';
 import '../domain/auth_models.dart';
 import 'auth_text.dart';
 import '../../workspace/presentation/workspace_page.dart';
@@ -130,6 +131,7 @@ class OtpPage extends ConsumerStatefulWidget {
 class _OtpPageState extends ConsumerState<OtpPage> {
   final _code = TextEditingController();
   Timer? _timer;
+  final _sms = OtpSmsService();
   bool _busy = false;
   int _seconds = 0;
 
@@ -138,24 +140,54 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     super.initState();
     _syncTimer();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _syncTimer());
+    _sms.listen(_onSmsMessage);
+    unawaited(_startSmsConsent());
   }
 
   void _syncTimer() {
-    final expiresAt = ref.read(authControllerProvider).expiresAt;
-    final seconds = expiresAt == null ? 0 : expiresAt.difference(DateTime.now()).inSeconds.clamp(0, 3600);
+    final seconds = otpResendSecondsRemaining(ref.read(authControllerProvider).resendAvailableAt, DateTime.now());
     if (mounted) setState(() => _seconds = seconds);
   }
 
+  void _onSmsMessage(String code) {
+    if (!mounted) return;
+    _code.value = TextEditingValue(text: code, selection: TextSelection.collapsed(offset: code.length));
+  }
+
+  Future<void> _startSmsConsent() async {
+    await _sms.startUserConsent();
+  }
+
+  Future<void> _stopSmsConsent() => _sms.stop();
+
+  Future<void> _resend(String phone) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await _stopSmsConsent();
+    await ref.read(authControllerProvider.notifier).requestOtp(phone);
+    if (!mounted) return;
+    _syncTimer();
+    if (ref.read(authControllerProvider).status == AuthStatus.otpRequested) await _startSmsConsent();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _leaveOtp() async {
+    await _stopSmsConsent();
+    if (mounted) ref.read(authControllerProvider.notifier).cancelOtp();
+  }
+
   @override
-  void dispose() { _timer?.cancel(); _code.dispose(); super.dispose(); }
+  void dispose() { _timer?.cancel(); unawaited(_sms.stop()); _code.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
-    return _PageFrame(
-      title: AuthText.value(context, 'otpTitle'),
-      onLocaleChanged: widget.onLocaleChanged,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return WillPopScope(
+      onWillPop: () async { await _leaveOtp(); return true; },
+      child: _PageFrame(
+        title: AuthText.value(context, 'otpTitle'),
+        onLocaleChanged: widget.onLocaleChanged,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(state.phone),
         const SizedBox(height: 12),
         TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'OTP')),
@@ -169,17 +201,13 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           },
           child: Text(_busy ? AuthText.value(context, 'loading') : AuthText.value(context, 'verify')),
         ),
-        TextButton(
-          onPressed: !_busy && _seconds == 0 ? () async {
-            setState(() => _busy = true);
-            await ref.read(authControllerProvider.notifier).requestOtp(state.phone);
-            if (!mounted) return;
-            _busy = false;
-            _syncTimer();
-          } : null,
-          child: Text(_seconds == 0 ? AuthText.value(context, 'resend') : '${AuthText.value(context, 'resend')} ($_seconds)'),
-        ),
-      ]),
+          TextButton(
+            onPressed: _seconds == 0 && !_busy ? () => _resend(state.phone) : null,
+            child: Text(_busy ? AuthText.value(context, 'loading') : _seconds == 0 ? AuthText.value(context, 'resend') : '${AuthText.value(context, 'resend')} ($_seconds)'),
+          ),
+          TextButton(onPressed: _busy ? null : _leaveOtp, child: Text(AuthText.value(context, 'changeNumber'))),
+        ]),
+      ),
     );
   }
 }

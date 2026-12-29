@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:tmdealer_mobile/core/network/api_client.dart';
 import 'package:tmdealer_mobile/features/auth/data/auth_repository.dart';
 import 'package:tmdealer_mobile/features/workspace/domain/workspace_models.dart';
+import 'package:tmdealer_mobile/core/errors/api_error.dart';
 
 void main() {
   test('requests OTP through the current API endpoint', () async {
@@ -16,11 +17,24 @@ void main() {
       },
     );
 
-    final seconds = await AuthRepository(api).requestOtp('+99365000000');
+    final result = await AuthRepository(api).requestOtp('+99365000000');
 
-    expect(seconds, 120);
+    expect(result.expiresIn, 120);
+    expect(result.retryAfter, 30);
     expect(request.url.path, '/api/auth/request-otp/');
     expect(request.body, '{"phone":"+99365000000"}');
+  });
+
+  test('maps retry_after from a rate-limit response without using expires_in', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.invalid/api',
+      transport: (_) async => http.Response('{"retry_after":17}', 429, headers: {'retry-after': '17'}),
+    );
+
+    await expectLater(
+      AuthRepository(api).requestOtp('+99365000000'),
+      throwsA(isA<ApiError>().having((error) => error.retryAfter, 'retryAfter', 17)),
+    );
   });
 
   test('maps OTP verification token and profile', () async {
